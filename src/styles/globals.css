@@ -1,0 +1,684 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* USSR X Neon Color Palette */
+    --color-primary: #c01530;
+    --color-primary-light: #ff5459;
+    --color-primary-rgb: 192, 21, 48;
+    --color-secondary: #20a08f;
+    --color-secondary-rgb: 32, 160, 143;
+    --color-bg-dark: #000000;
+    --color-bg-secondary: #16181c;
+    --color-bg-tertiary: #1e2126;
+    --color-text-primary: #e7e9ea;
+    --color-text-secondary: #71767b;
+    --color-border: #2f3336;
+    --color-success: #00ba7c;
+    --color-success-rgb: 0, 186, 124;
+    
+    /* Neon Glow Effects */
+    --glow-red: 0 0 20px rgba(192, 21, 47, 0.5);
+    --glow-red-strong: 0 0 32px rgba(192, 21, 47, 0.8);
+    --glow-teal: 0 0 32px rgba(32, 160, 143, 0.6);
+    --glow-success: 0 0 20px rgba(0, 186, 124, 0.8);
+  }
+
+  body {
+    background-color: var(--color-bg-dark);
+    color: var(--color-text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    margin: 0;
+    padding: 0;
+    overflow-y: scroll;
+    overscroll-behavior-y: none;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  
+  button::-moz-focus-inner,
+  input::-moz-focus-inner {
+    border: 0;
+    padding: 0;
+  }
+  
+  html {
+    -ms-text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+  }
+}
+
+@layer components {
+  /* Twitter/X Style Base Classes */
+  .r-flex {
+    display: flex;
+  }
+  
+  .r-flex-col {
+    flex-direction: column;
+  }
+  
+  .r-flex-row {
+    flex-direction: row;
+  }
+  
+  .r-items-center {
+    align-items: center;
+  }
+  
+  .r-items-stretch {
+    align-items: stretch;
+  }
+  
+  .r-justify-center {
+    justify-content: center;
+  }
+  
+  .r-justify-between {
+    justify-content: space-between;
+  }
+  
+  .r-gap-4 {
+    gap: 1rem;
+  }
+  
+  .r-gap-2 {
+    gap: 0.5rem;
+  }
+  
+  .r-p-4 {
+    padding: 1rem;
+  }
+  
+  .r-cursor-pointer {
+    cursor: pointer;
+  }
+  
+  .r-transition {
+    transition-property: background-color, box-shadow;
+    transition-duration: 0.2s;
+  }
+
+  /* Glass Morphism Base */
+  .glass {
+    background: rgba(22, 24, 28, 0.85);
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    border: 1px solid var(--color-border);
+  }
+
+  /* Modern Card - Twitter Style */
+  .modern-card {
+    background: transparent;
+    border: 1px solid var(--color-border);
+    transition: background-color 0.2s;
+  }
+
+  .modern-card:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  /* Post Card - Twitter Style */
+  .post-card {
+    background: transparent;
+    border-bottom: 1px solid var(--color-border);
+    padding: 12px 16px;
+    transition: background-color 0.2s;
+    cursor: pointer;
+  }
+
+  .post-card:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  /* Primary Button - Twitter Style */
+  .btn-primary {
+    background-color: var(--color-primary);
+    color: rgb(255, 255, 255);
+    padding: 0px 16px;
+    min-height: 36px;
+    min-width: 36px;
+    border-radius: 9999px;
+    border: none;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    font-weight: 700;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .btn-primary:hover {
+    background-color: rgb(192, 21, 48, 0.9);
+  }
+
+  .btn-primary:active {
+    background-color: rgb(192, 21, 48, 0.8);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* Create Post Card - Twitter Style */
+  .create-post-card {
+    border-bottom: 1px solid var(--color-border);
+    padding: 4px 16px 16px;
+  }
+
+  /* Post Action Buttons - Twitter Style */
+  .post-action-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    margin: -8px;
+    background: transparent;
+    border: none;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  
+  .post-action-btn-inner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    border-radius: 9999px;
+    transition: background-color 0.2s;
+  }
+
+  .post-action-btn:hover .post-action-btn-inner {
+    background-color: rgba(29, 155, 240, 0.1);
+  }
+  
+  .post-action-btn:hover {
+    color: rgb(29, 155, 240);
+  }
+
+  .post-action-btn.liked {
+    color: rgb(249, 24, 128);
+  }
+  
+  .post-action-btn.liked .post-action-btn-inner {
+    background-color: rgba(249, 24, 128, 0.1);
+  }
+  
+  .post-action-btn.retweeted {
+    color: rgb(0, 186, 124);
+  }
+  
+  .post-action-btn.retweeted .post-action-btn-inner {
+    background-color: rgba(0, 186, 124, 0.1);
+  }
+
+  /* Avatar - Twitter Style */
+  .avatar {
+    border-radius: 9999px;
+    overflow: hidden;
+    transition: opacity 0.2s;
+  }
+
+  .avatar:hover {
+    opacity: 0.9;
+  }
+  
+  .avatar-verified {
+    border: 2px solid var(--color-primary);
+    box-shadow: 0 0 0 2px var(--color-bg-dark);
+  }
+
+  /* Online Badge */
+  .online-badge {
+    width: 12px;
+    height: 12px;
+    background: var(--color-success);
+    border-radius: 50%;
+    border: 2px solid var(--color-bg-dark);
+    box-shadow: 0 0 0 2px var(--color-bg-dark);
+  }
+
+  /* Trend Item - Twitter Style */
+  .trend-item {
+    padding: 12px 16px;
+    transition: background-color 0.2s;
+    cursor: pointer;
+    background: transparent;
+  }
+
+  .trend-item:hover {
+    background-color: rgba(255, 255, 255, 0.03);
+  }
+
+  /* Stat Box - Twitter Style */
+  .stat-box {
+    background: transparent;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Scrollbar Styling - Hidden like Twitter */
+  .custom-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .custom-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  /* Side Navigation - Twitter Style */
+  .sidebar-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 20px;
+    padding: 12px;
+    border-radius: 9999px;
+    cursor: pointer;
+    transition: background-color 0.2s;
+    font-size: 20px;
+    font-weight: 400;
+  }
+  
+  .sidebar-item:hover {
+    background-color: rgba(239, 243, 244, 0.1);
+  }
+  
+  .sidebar-item-active {
+    font-weight: 700;
+  }
+  
+  /* USSR X Neon Accents */
+  .neon-border-red {
+    border: 1px solid var(--color-primary);
+    box-shadow: 0 0 10px rgba(192, 21, 48, 0.3);
+  }
+  
+  .neon-glow-red {
+    box-shadow: var(--glow-red);
+  }
+  
+  .neon-text-red {
+    color: var(--color-primary);
+    text-shadow: 0 0 10px rgba(192, 21, 48, 0.5);
+  }
+
+  /* Neon Icon Styles - USSR X Theme */
+  .neon-icon {
+    filter: drop-shadow(0 0 2px rgba(192, 21, 48, 0.3));
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .neon-icon:hover {
+    filter: drop-shadow(0 0 6px rgba(192, 21, 48, 0.6)) drop-shadow(0 0 12px rgba(192, 21, 48, 0.4));
+    transform: scale(1.05);
+  }
+
+  .neon-icon-active {
+    filter: drop-shadow(0 0 4px rgba(192, 21, 48, 0.5)) drop-shadow(0 0 8px rgba(192, 21, 48, 0.3));
+    color: var(--color-primary);
+  }
+
+  .neon-icon-pulse {
+    animation: iconPulse 2s ease-in-out infinite;
+  }
+
+  .neon-icon-teal {
+    filter: drop-shadow(0 0 2px rgba(32, 160, 143, 0.3));
+  }
+
+  .neon-icon-teal:hover {
+    filter: drop-shadow(0 0 6px rgba(32, 160, 143, 0.6)) drop-shadow(0 0 12px rgba(32, 160, 143, 0.4));
+  }
+
+  .neon-icon-gold {
+    filter: drop-shadow(0 0 3px rgba(255, 215, 0, 0.4));
+  }
+
+  .neon-icon-gold:hover {
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.6)) drop-shadow(0 0 16px rgba(255, 215, 0, 0.4));
+  }
+
+  /* Neon Mode Styles */
+  body.neon-mode {
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a0511 50%, #0a0a0a 100%);
+  }
+
+  body.neon-mode .glassmorphic {
+    background: rgba(192, 21, 48, 0.05);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(192, 21, 48, 0.3);
+    box-shadow: 0 0 20px rgba(192, 21, 48, 0.2),
+                inset 0 0 20px rgba(192, 21, 48, 0.05);
+  }
+
+  body.neon-mode .post-card,
+  body.neon-mode .sidebar-card {
+    background: rgba(10, 10, 10, 0.8);
+    border: 1px solid rgba(192, 21, 48, 0.4);
+    box-shadow: 0 0 15px rgba(192, 21, 48, 0.3),
+                inset 0 0 10px rgba(192, 21, 48, 0.05);
+  }
+
+  body.neon-mode .neon-text {
+    text-shadow: 0 0 10px rgba(192, 21, 48, 0.8),
+                 0 0 20px rgba(192, 21, 48, 0.6),
+                 0 0 30px rgba(192, 21, 48, 0.4);
+  }
+
+  body.neon-mode button:hover,
+  body.neon-mode .interactive:hover {
+    box-shadow: 0 0 20px rgba(192, 21, 48, 0.6);
+    border-color: rgba(192, 21, 48, 0.8);
+  }
+
+  body.neon-mode .neon-border {
+    border: 2px solid rgba(192, 21, 48, 0.6);
+    box-shadow: 0 0 10px rgba(192, 21, 48, 0.4),
+                inset 0 0 10px rgba(192, 21, 48, 0.1);
+  }
+
+  body.neon-mode .btn-primary {
+    background: linear-gradient(135deg, #c01530 0%, #ff1744 100%);
+    box-shadow: 0 0 20px rgba(192, 21, 48, 0.6),
+                0 0 40px rgba(192, 21, 48, 0.3);
+  }
+
+  body.neon-mode .btn-primary:hover {
+    box-shadow: 0 0 30px rgba(192, 21, 48, 0.8),
+                0 0 60px rgba(192, 21, 48, 0.5);
+  }
+
+  body.neon-mode .card-hover:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 30px rgba(192, 21, 48, 0.5);
+    border-color: rgba(192, 21, 48, 0.7);
+  }
+}
+
+@layer utilities {
+  /* Animation Keyframes */
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .animate-fade-in {
+    animation: fadeIn 0.3s ease-out forwards;
+  }
+
+  /* USSR X Soviet Animations */
+  @keyframes flicker {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.92; }
+  }
+
+  @keyframes neonPulse {
+    0%, 100% { 
+      box-shadow: 0 0 5px rgba(192, 21, 48, 0.3),
+                  0 0 10px rgba(192, 21, 48, 0.2);
+    }
+    50% { 
+      box-shadow: 0 0 10px rgba(192, 21, 48, 0.5),
+                  0 0 20px rgba(192, 21, 48, 0.3),
+                  0 0 30px rgba(192, 21, 48, 0.2);
+    }
+  }
+
+  @keyframes starRotate {
+    0% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(90deg) scale(1.1); }
+    50% { transform: rotate(180deg) scale(1); }
+    75% { transform: rotate(270deg) scale(1.1); }
+    100% { transform: rotate(360deg) scale(1); }
+  }
+
+  @keyframes filmGrain {
+    0%, 100% { transform: translate(0, 0); }
+    10% { transform: translate(-2%, -2%); }
+    20% { transform: translate(-4%, 2%); }
+    30% { transform: translate(2%, -4%); }
+    40% { transform: translate(-2%, 4%); }
+    50% { transform: translate(4%, -2%); }
+    60% { transform: translate(-4%, -4%); }
+    70% { transform: translate(2%, 2%); }
+    80% { transform: translate(4%, 4%); }
+    90% { transform: translate(-2%, 2%); }
+  }
+
+  @keyframes glowBorder {
+    0% {
+      border-color: rgba(192, 21, 48, 0.3);
+      box-shadow: 0 0 5px rgba(192, 21, 48, 0.2);
+    }
+    50% {
+      border-color: rgba(192, 21, 48, 0.6);
+      box-shadow: 0 0 15px rgba(192, 21, 48, 0.4);
+    }
+    100% {
+      border-color: rgba(192, 21, 48, 0.3);
+      box-shadow: 0 0 5px rgba(192, 21, 48, 0.2);
+    }
+  }
+
+  @keyframes iconPulse {
+    0%, 100% {
+      filter: drop-shadow(0 0 2px rgba(192, 21, 48, 0.3));
+    }
+    50% {
+      filter: drop-shadow(0 0 6px rgba(192, 21, 48, 0.6)) drop-shadow(0 0 10px rgba(192, 21, 48, 0.4));
+    }
+  }
+
+  /* Soviet Animation Classes */
+  .soviet-flicker {
+    animation: flicker 3s ease-in-out infinite;
+  }
+
+  .neon-pulse {
+    animation: neonPulse 2s ease-in-out infinite;
+  }
+
+  .star-rotate {
+    animation: starRotate 8s linear infinite;
+  }
+
+  /* Apple-style shimmer animation */
+  @keyframes shimmer {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(100%);
+    }
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2s infinite;
+  }
+
+  .glow-border-animated {
+    animation: glowBorder 3s ease-in-out infinite;
+  }
+
+  /* Film Grain Effect */
+  .retro-effect {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .retro-effect::before {
+    content: '';
+    position: absolute;
+    top: -10%;
+    left: -10%;
+    width: 120%;
+    height: 120%;
+    background: 
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.03) 2px,
+        rgba(0,0,0,0.03) 4px
+      );
+    pointer-events: none;
+    animation: filmGrain 0.3s steps(4) infinite;
+    opacity: 0.5;
+    z-index: 1;
+  }
+
+  .retro-effect > * {
+    position: relative;
+    z-index: 2;
+  }
+  
+  /* Twitter/X Utility Classes */
+  .r-1pi2tsx { height: 100%; }
+  .r-13awgt0 { flex: 1; }
+  .r-18u37iz { flex-direction: row; }
+  .r-1awozwy { align-items: center; }
+  .r-1777fci { justify-content: center; }
+  .r-1loqt21 { cursor: pointer; }
+  .r-1ny4l3l { outline-style: none; }
+  .r-1otgn73 { touch-action: manipulation; }
+  .r-1udh08x { overflow: hidden; }
+  .r-1xcajam { position: fixed; }
+  .r-bnwqim { position: relative; }
+  .r-u8s1d { position: absolute; }
+  .r-ipm5af { top: 0; }
+  .r-1p0dtai { bottom: 0; }
+  .r-1d2f490 { left: 0; }
+  .r-zchlnj { right: 0; }
+  .r-dnmrzs { max-width: 100%; }
+  .r-6koalj { display: flex; }
+  .r-eqz5dr { flex-direction: column; }
+  .r-16y2uox { flex-grow: 1; }
+  .r-1wbh5a2 { flex-shrink: 1; }
+  .r-bcqeeo { min-width: 0; }
+  .r-qvutc0 { word-wrap: break-word; }
+  .r-1qd0xha { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .r-b88u0q { font-weight: 700; }
+  .r-1cwl3u0 { line-height: 16px; }
+  .r-rjixqe { line-height: 20px; }
+  .r-a023e6 { font-size: 15px; }
+  .r-n6v787 { font-size: 13px; }
+  .r-1blvdjr { font-size: 23px; }
+  .r-kemksi { background-color: #000000; }
+  .r-1niwhzg { background-color: transparent; }
+  .r-jwli3a { color: #ffffff; }
+  .r-18jsvk2 { color: rgb(231, 233, 234); }
+  .r-14j79pv { color: rgb(113, 118, 123); }
+  .r-o7ynqc { transition-duration: 0.2s; }
+  .r-6416eg { transition-property: background-color, box-shadow; }
+}
+
+/* Twitter/X Layout Classes */
+.twitter-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.twitter-sidebar {
+  flex: 0 0 275px;
+  padding: 0 12px;
+}
+
+.twitter-main {
+  flex: 1;
+  max-width: 600px;
+  border-left: 1px solid var(--color-border);
+  border-right: 1px solid var(--color-border);
+  min-height: 100vh;
+}
+
+/* Mobile Header Spacing */
+@media (max-width: 640px) {
+  .twitter-main {
+    padding-top: 56px; /* Height of mobile header */
+  }
+}
+
+.twitter-right-sidebar {
+  flex: 0 0 350px;
+  padding: 0 16px;
+  margin-left: 16px;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .twitter-right-sidebar {
+    display: none;
+  }
+}
+
+@media (max-width: 688px) {
+  .twitter-sidebar {
+    flex: 0 0 68px;
+  }
+  
+  .twitter-main {
+    max-width: 100%;
+    border-left: none;
+  }
+}
+
+@media (max-width: 500px) {
+  .twitter-sidebar {
+    display: none;
+  }
+  
+  .twitter-main {
+    border-right: none;
+    min-height: calc(100vh - 68px); /* Account for bottom navbar */
+  }
+
+  /* Add padding to prevent content from being hidden under bottom nav */
+  body {
+    padding-bottom: 68px;
+  }
+}
+
+/* Mobile Swipe Indicator */
+@media (max-width: 640px) {
+  .swipe-indicator {
+    position: fixed;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 80px;
+    background: linear-gradient(to right, var(--color-primary), transparent);
+    border-radius: 0 4px 4px 0;
+    opacity: 0.3;
+    pointer-events: none;
+    z-index: 40;
+    animation: swipePulse 2s ease-in-out infinite;
+  }
+
+  @keyframes swipePulse {
+    0%, 100% {
+      opacity: 0.3;
+      width: 4px;
+    }
+    50% {
+      opacity: 0.6;
+      width: 6px;
+    }
+  }
+}
