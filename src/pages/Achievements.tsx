@@ -26,12 +26,10 @@ export function Achievements({ currentUser, posts }: AchievementsProps) {
   const xpProgress = ((userXp % (userLevel * userLevel * 100)) / (userLevel * userLevel * 100)) * 100;
 
   useEffect(() => {
-    // Simulate checking user's unlocked achievements
-    const unlocked = checkAchievements(currentUser, posts, unlockedAchievements);
-    setUnlockedAchievements([
-      ...unlockedAchievements,
-      ...unlocked.map(a => a.id)
-    ]);
+    // Русский: Проверяем разблокированные достижения при инициализации
+    const unlocked = checkAchievements(currentUser, posts, []);
+    setUnlockedAchievements(unlocked.map(a => a.id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const categories = [

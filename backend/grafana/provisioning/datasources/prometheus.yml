@@ -1,0 +1,32 @@
+# ================================================
+# FILE: grafana/provisioning/datasources/prometheus.yml
+# PURPOSE: Auto-provision Prometheus datasource в Grafana
+# ================================================
+
+apiVersion: 1
+
+# Datasources
+datasources:
+  # Prometheus datasource
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 15s
+      queryTimeout: 60s
+      httpMethod: POST
+    editable: false
+    version: 1
+
+  # Alertmanager datasource (опционально)
+  - name: Alertmanager
+    type: alertmanager
+    access: proxy
+    url: http://alertmanager:9093
+    jsonData:
+      implementation: prometheus
+    editable: false
+    version: 1
+

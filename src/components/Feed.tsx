@@ -3,6 +3,7 @@ import { PostCard } from './PostCard';
 import { Shorts } from './Shorts';
 import { Post, User } from '../types';
 import { Loader2 } from 'lucide-react';
+import type { FC } from 'react';
 
 interface FeedProps {
   posts: Post[];
@@ -59,11 +60,12 @@ export function Feed({
     };
   }, [hasMore, isLoading, onLoadMore]);
 
+  // Если нет постов, показываем сообщение пользователю
   if (posts.length === 0) {
     return (
       <div className="p-8 text-center border-b border-gray-800">
-        <p className="text-gray-500 mb-2">No posts yet</p>
-        <p className="text-sm text-gray-600">Be the first to share something!</p>
+        <p className="text-gray-500 mb-2">Постов пока нет</p>
+        <p className="text-sm text-gray-600">Станьте первым, кто поделится чем-то!</p>
       </div>
     );
   }

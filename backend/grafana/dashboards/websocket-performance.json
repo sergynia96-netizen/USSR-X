@@ -1,0 +1,111 @@
+{
+  "dashboard": {
+    "title": "USSR X - WebSocket Performance",
+    "tags": ["ussrx", "websocket", "realtime"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "5s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Active WebSocket Connections",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "websocket_connections_active",
+            "legendFormat": "Active Connections",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "short", "label": "Connections", "min": 0},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 2,
+        "title": "WebSocket Messages per Second",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "sum(rate(websocket_messages_total{direction=\"inbound\"}[1m]))",
+            "legendFormat": "Inbound",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(websocket_messages_total{direction=\"outbound\"}[1m]))",
+            "legendFormat": "Outbound",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "msgps", "label": "Messages/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 3,
+        "title": "WebSocket Message Processing Duration",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.50, sum(rate(websocket_message_duration_seconds_bucket[5m])) by (le, event))",
+            "legendFormat": "p50 - {{event}}",
+            "refId": "A"
+          },
+          {
+            "expr": "histogram_quantile(0.99, sum(rate(websocket_message_duration_seconds_bucket[5m])) by (le, event))",
+            "legendFormat": "p99 - {{event}}",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "s", "label": "Duration"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Messages by Event Type",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(websocket_messages_total[5m])) by (event)",
+            "legendFormat": "{{event}}",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "msgps", "label": "Messages/sec"},
+          {"format": "short"}
+        ],
+        "options": {
+          "stacked": true
+        }
+      },
+      {
+        "id": 5,
+        "title": "Connection Rate (new connections/sec)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "rate(websocket_connections_active[1m])",
+            "legendFormat": "Connection rate",
+            "refId": "A"
+          }
+        ],
+        "yaxes": [
+          {"format": "connps", "label": "Connections/sec"},
+          {"format": "short"}
+        ]
+      }
+    ]
+  }
+}
+

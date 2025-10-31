@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Mail, Lock, User as UserIcon, Eye, EyeOff, Loader2, Calendar, MapPin, Check } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
+import { SovietButton } from '../components/ui/SovietButton';
+import { SovietInput } from '../components/ui/SovietInput';
 import { Checkbox } from '../components/ui/checkbox';
 
 interface RegisterProps {
@@ -150,32 +150,29 @@ export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
           {/* Navigation Buttons */}
           <div className="flex gap-4 mt-8">
             {step > 1 && (
-              <Button
+              <SovietButton
                 type="button"
                 variant="outline"
+                size="lg"
                 onClick={() => setStep((step - 1) as RegistrationStep)}
-                className="flex-1 h-12 border-gray-700 hover:bg-gray-800"
+                className="flex-1"
               >
                 Назад
-              </Button>
+              </SovietButton>
             )}
-            <Button
+            <SovietButton
               type="button"
+              variant="primary"
+              size="lg"
+              fullWidth={step === 1}
               onClick={handleNextStep}
+              loading={isLoading}
+              icon={isLoading ? <Loader2 className="animate-spin" /> : undefined}
               disabled={isLoading}
-              className="flex-1 h-12 bg-red-600 hover:bg-red-700 text-white font-bold neon-pulse"
+              className={step > 1 ? "flex-1" : "w-full"}
             >
-              {isLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Создание...
-                </>
-              ) : step === 4 ? (
-                'Завершить регистрацию'
-              ) : (
-                'Далее'
-              )}
-            </Button>
+              {isLoading ? 'СОЗДАНИЕ...' : step === 4 ? 'ЗАВЕРШИТЬ РЕГИСТРАЦИЮ' : 'ДАЛЕЕ'}
+            </SovietButton>
           </div>
         </div>
 
@@ -221,13 +218,13 @@ function Step1({ email, setEmail, password, setPassword, confirmPassword, setCon
         </label>
         <div className="relative">
           <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-          <Input
+          <SovietInput
             id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="tovarisch@ussr-x.com"
-            className="pl-12 bg-black/50 border-gray-700 focus:border-red-600 h-12"
+            className="pl-12 h-12"
             required
           />
         </div>
@@ -240,13 +237,13 @@ function Step1({ email, setEmail, password, setPassword, confirmPassword, setCon
         </label>
         <div className="relative">
           <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-          <Input
+          <SovietInput
             id="password"
             type={showPassword ? 'text' : 'password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="••••••••"
-            className="pl-12 pr-12 bg-black/50 border-gray-700 focus:border-red-600 h-12"
+            className="pl-12 pr-12"
             required
           />
           <button
@@ -277,13 +274,13 @@ function Step1({ email, setEmail, password, setPassword, confirmPassword, setCon
         </label>
         <div className="relative">
           <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-          <Input
+          <SovietInput
             id="confirmPassword"
             type={showPassword ? 'text' : 'password'}
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="••••••••"
-            className="pl-12 bg-black/50 border-gray-700 focus:border-red-600 h-12"
+            className="pl-12 h-12"
             required
           />
         </div>
@@ -333,12 +330,12 @@ function Step2({ firstName, setFirstName, lastName, setLastName, patronymic, set
           <label htmlFor="firstName" className="block text-sm mb-2 text-gray-300">
             Имя
           </label>
-          <Input
+          <SovietInput
             id="firstName"
             value={firstName}
             onChange={(e) => setFirstName(e.target.value)}
             placeholder="Владимир"
-            className="bg-black/50 border-gray-700 focus:border-red-600 h-12"
+            className="h-12"
             required
           />
         </div>
@@ -346,12 +343,11 @@ function Step2({ firstName, setFirstName, lastName, setLastName, patronymic, set
           <label htmlFor="lastName" className="block text-sm mb-2 text-gray-300">
             Фамилия
           </label>
-          <Input
+          <SovietInput
             id="lastName"
             value={lastName}
             onChange={(e) => setLastName(e.target.value)}
             placeholder="Ленин"
-            className="bg-black/50 border-gray-700 focus:border-red-600 h-12"
             required
           />
         </div>
@@ -362,12 +358,12 @@ function Step2({ firstName, setFirstName, lastName, setLastName, patronymic, set
         <label htmlFor="patronymic" className="block text-sm mb-2 text-gray-300">
           Отчество <span className="text-gray-500">(необязательно)</span>
         </label>
-        <Input
+        <SovietInput
           id="patronymic"
           value={patronymic}
           onChange={(e) => setPatronymic(e.target.value)}
           placeholder="Ильич"
-          className="bg-black/50 border-gray-700 focus:border-red-600 h-12"
+          size="md"
         />
       </div>
 
@@ -378,12 +374,12 @@ function Step2({ firstName, setFirstName, lastName, setLastName, patronymic, set
         </label>
         <div className="relative">
           <Calendar className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-          <Input
+          <SovietInput
             id="birthDate"
             type="date"
             value={birthDate}
             onChange={(e) => setBirthDate(e.target.value)}
-            className="pl-12 bg-black/50 border-gray-700 focus:border-red-600 h-12"
+            className="pl-12 h-12"
             required
           />
         </div>
@@ -422,12 +418,12 @@ function Step2({ firstName, setFirstName, lastName, setLastName, patronymic, set
         </label>
         <div className="relative">
           <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-          <Input
+          <SovietInput
             id="location"
             value={location}
             onChange={(e) => setLocation(e.target.value)}
             placeholder="Москва, Россия"
-            className="pl-12 bg-black/50 border-gray-700 focus:border-red-600 h-12"
+            className="pl-12 h-12"
           />
         </div>
       </div>
@@ -505,17 +501,13 @@ function Step4() {
               <div className="text-sm text-gray-500 truncate">{user.username}</div>
               <div className="text-xs text-gray-400 mt-1 line-clamp-1">{user.bio}</div>
             </div>
-            <Button
+            <SovietButton
               type="button"
               onClick={() => toggleFollow(user.id)}
-              variant={following.includes(user.id) ? 'outline' : 'default'}
-              className={following.includes(user.id) 
-                ? 'border-gray-700 hover:bg-gray-800 hover:border-red-600 hover:text-red-500' 
-                : 'bg-red-600 hover:bg-red-700'
-              }
+              variant={following.includes(user.id) ? 'outline' : 'primary'}
             >
-              {following.includes(user.id) ? 'Подписан' : 'Подписаться'}
-            </Button>
+              {following.includes(user.id) ? 'ПОДПИСАН' : 'ПОДПИСАТЬСЯ'}
+            </SovietButton>
           </div>
         ))}
       </div>

@@ -26,6 +26,7 @@ import { useStore } from './hooks/useStore';
 import { useSwipeDetector } from './hooks/useSwipe';
 import { mockTrends } from './lib/mockData';
 import { router, Route } from './lib/router';
+import { initializeSocket, disconnectSocket } from './lib/socket';
 import { recommendationEngine } from './lib/aiRecommendations';
 
 export default function App() {
@@ -65,6 +66,50 @@ export default function App() {
     });
     return unsubscribe;
   }, []);
+
+  // Русский: Инициализация WebSocket подключения
+  useEffect(() => {
+    if (currentUser?.id) {
+      console.log('🔌 Initializing WebSocket for user:', currentUser.id);
+      const socket = initializeSocket(currentUser.id);
+
+      // Русский: Подписка на события от backend
+      socket.on('new_message', (data) => {
+        console.log('📩 New message received:', data);
+        // TODO: Dispatch to store or update UI
+      });
+
+      socket.on('user_online', (data) => {
+        console.log('🟢 User went online:', data);
+        // TODO: Update user online status
+      });
+
+      socket.on('user_offline', (data) => {
+        console.log('⚫ User went offline:', data);
+        // TODO: Update user offline status
+      });
+
+      socket.on('notification', (data) => {
+        console.log('🔔 New notification:', data);
+        // TODO: Show notification toast
+      });
+
+      socket.on('post_liked', (data) => {
+        console.log('❤️ Post liked:', data);
+        // TODO: Update post like count
+      });
+
+      socket.on('post_commented', (data) => {
+        console.log('💬 New comment:', data);
+        // TODO: Update post comment count
+      });
+
+      return () => {
+        console.log('👋 Cleaning up WebSocket connection...');
+        disconnectSocket();
+      };
+    }
+  }, [currentUser?.id]);
 
   // Swipe gesture detection for mobile menu
   useSwipeDetector({

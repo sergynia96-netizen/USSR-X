@@ -1,0 +1,96 @@
+# ================================================
+# FILE: prometheus/alerts.yml
+# PURPOSE: Alert rules for production monitoring
+# ================================================
+
+groups:
+  - name: ussrx_alerts
+    interval: 30s
+    rules:
+      # ===== CRITICAL ALERTS (PagerDuty) =====
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status_code=~"5.."}[5m]) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "High error rate: {{ $value | humanizePercentage }}"
+          description: "Error rate exceeded 1% for 5 minutes"
+
+      - alert: DatabaseConnectionPoolExhausted
+        expr: (db_connection_pool_active / db_connection_pool_size) > 0.8
+        for: 2m
+        labels:
+          severity: critical
+          team: database
+        annotations:
+          summary: "DB pool exhausted: {{ $value | humanizePercentage }}"
+          description: "Connection pool usage exceeded 80%"
+
+      - alert: CircuitBreakerOpen
+        expr: circuit_breaker_state == 2
+        for: 1m
+        labels:
+          severity: critical
+          team: backend
+        annotations:
+          summary: "Circuit breaker OPEN for {{ $labels.service }}"
+          description: "Service {{ $labels.service }} is failing"
+
+      - alert: PostgreSQLDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "PostgreSQL is DOWN"
+
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          team: infrastructure
+        annotations:
+          summary: "Redis is DOWN"
+
+      # ===== WARNING ALERTS (Slack) =====
+      - alert: HighAPILatency
+        expr: histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le)) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "High API latency: {{ $value }}s (p99)"
+
+      - alert: LowCacheHitRate
+        expr: (sum(rate(cache_hits_total[5m])) / (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])) + 1)) < 0.7
+        for: 10m
+        labels:
+          severity: warning
+          team: backend
+        annotations:
+          summary: "Low cache hit rate: {{ $value | humanizePercentage }}"
+
+      - alert: HighMemoryUsage
+        expr: (process_resident_memory_bytes / 2147483648) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          team: infrastructure
+        annotations:
+          summary: "High memory usage: {{ $value | humanizePercentage }}"
+
+      # ===== INFO ALERTS (Email) =====
+      - alert: HighRateLimitHits
+        expr: rate(rate_limit_hits_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: info
+          team: backend
+        annotations:
+          summary: "High rate limit hits: {{ $value }}/sec"
+

@@ -1,0 +1,19 @@
+# ================================================
+# FILE: grafana/provisioning/dashboards/dashboards.yml
+# PURPOSE: Auto-provision dashboards из JSON файлов
+# ================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'USSR X Dashboards'
+    orgId: 1
+    folder: 'USSR X Monitoring'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false
+

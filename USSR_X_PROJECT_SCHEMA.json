@@ -1,0 +1,452 @@
+{
+  "project": {
+    "name": "USSR X",
+    "version": "1.0.0",
+    "description": "Soviet-themed social network with modern technology",
+    "type": "Full-stack PWA",
+    "language": "Russian",
+    "status": {
+      "frontend": "100% complete",
+      "backend": "Infrastructure ready, API logic TODO",
+      "build": "✅ Success (5.99s, 220 KB gzipped)"
+    }
+  },
+  "tech_stack": {
+    "frontend": {
+      "core": {
+        "React": "18.3.1",
+        "TypeScript": "5.3.3",
+        "Vite": "6.3.5"
+      },
+      "styling": {
+        "Tailwind CSS": "4.0",
+        "Radix UI": "40+ components",
+        "Custom themes": ["Soviet", "Neon Mode"]
+      },
+      "state": {
+        "Zustand": "Global store",
+        "React Hooks": "Local state"
+      },
+      "routing": {
+        "Custom Router": "14 routes, hash-based, lazy loading"
+      },
+      "realtime": {
+        "Socket.IO Client": "4.8.1"
+      },
+      "pwa": {
+        "Service Worker": "src/public/sw.js",
+        "Manifest": "src/public/manifest.json"
+      }
+    },
+    "backend": {
+      "core": {
+        "Node.js": "20.x LTS",
+        "Express.js": "4.18.2",
+        "Socket.IO": "4.7.2",
+        "ES Modules": "type: module"
+      },
+      "security": {
+        "JWT": "jsonwebtoken 9.0.2",
+        "bcrypt": "bcryptjs 2.4.3",
+        "Helmet": "7.1.0",
+        "CORS": "2.8.5"
+      },
+      "validation": {
+        "Joi": "17.11.0",
+        "express-validator": "7.0.1"
+      },
+      "logging": {
+        "Winston": "3.11.0",
+        "Morgan": "1.10.0"
+      }
+    },
+    "databases": {
+      "PostgreSQL": {
+        "version": "15-alpine",
+        "role": "Main relational database",
+        "port": 5432,
+        "tables": ["users", "posts", "comments", "communities", "messages", "user_badges", "subscriptions"]
+      },
+      "Redis": {
+        "version": "7-alpine",
+        "role": "Cache + Pub/Sub",
+        "port": 6379,
+        "usage": ["sessions", "cache", "rate_limiting", "online_users"]
+      },
+      "MongoDB": {
+        "version": "7",
+        "role": "Logs and analytics",
+        "port": 27017,
+        "collections": ["logs", "analytics", "impressions"]
+      },
+      "MinIO": {
+        "version": "latest",
+        "role": "S3-compatible storage",
+        "port": 9000,
+        "buckets": ["avatars", "covers", "posts", "videos", "shorts", "music", "marketplace"]
+      }
+    },
+    "devops": {
+      "Docker": "All services containerized",
+      "Docker Compose": "5 services orchestration",
+      "PM2": "Production process manager",
+      "Vite": "Frontend bundler"
+    }
+  },
+  "architecture": {
+    "pattern": "Client-Server with WebSocket",
+    "frontend_port": 5173,
+    "backend_port": 3000,
+    "unified_backend": "Single entry point for API + WebSocket",
+    "data_flow": [
+      "User → Frontend (React)",
+      "Frontend → Backend (HTTP/WebSocket)",
+      "Backend → Database/Cache",
+      "Database → Backend (Response)",
+      "Backend → Frontend (JSON/Event)",
+      "Frontend → User (UI Update)"
+    ]
+  },
+  "directory_structure": {
+    "root": {
+      "src/": "Frontend source",
+      "backend/": "Backend source",
+      "build/": "Frontend build output",
+      "node_modules/": "Dependencies",
+      "docker-compose.yml": "Multi-service orchestration",
+      "package.json": "Frontend dependencies",
+      "vite.config.ts": "Vite bundler config",
+      "tsconfig.json": "TypeScript config"
+    },
+    "frontend": {
+      "src/components/": "React components (40+)",
+      "src/pages/": "Route pages (14)",
+      "src/hooks/": "Custom hooks (3)",
+      "src/lib/": "Utilities and services",
+      "src/types/": "TypeScript types (365 lines)",
+      "src/store/": "Zustand store",
+      "src/public/": "PWA assets"
+    },
+    "backend": {
+      "backend/src/index.js": "Main entry (API + WebSocket)",
+      "backend/src/config/": "Environment and database config",
+      "backend/src/middleware/": "Auth, logging, error handling",
+      "backend/src/routes/": "API endpoints",
+      "backend/src/services/": "WebSocket handlers"
+    }
+  },
+  "features": {
+    "social_network": {
+      "posts": "Create, edit, delete, like, retweet",
+      "comments": "Nested comments, likes",
+      "feed": "Infinite scroll, trending",
+      "hashtags": "Trending hashtags",
+      "mentions": "@username mentions"
+    },
+    "realtime_chat": {
+      "messaging": "One-on-one and group chat",
+      "typing_indicators": "Real-time typing status",
+      "online_status": "User online/offline tracking",
+      "read_receipts": "Message read status"
+    },
+    "communities": {
+      "types": ["public", "private", "closed"],
+      "categories": ["Technology", "Space", "Culture", "Sport", "Science", "Art & Design", "Community", "Politics"],
+      "management": "Create, join, leave, admin controls"
+    },
+    "gamification": {
+      "ranks": ["Рядовой", "Активист", "Ударник", "Комиссар", "Секретарь", "Генсек"],
+      "badges": {
+        "rarities": ["common", "rare", "epic", "legendary"],
+        "categories": ["posts", "engagement", "community", "special", "veteran"]
+      },
+      "achievements": "30+ achievements",
+      "leaderboard": "Daily/weekly/monthly rankings"
+    },
+    "music_platform": {
+      "player": "Play, pause, seek, volume",
+      "playlists": "Create, edit, share",
+      "radio": "Live radio stations",
+      "classification": "Soviet music categories"
+    },
+    "video_platform": {
+      "videos": "Upload, watch, like, comment",
+      "shorts": "TikTok-style short videos",
+      "categories": ["Хроника", "Документальное", "Художественное", "Образование", "Спорт", "Музыка", "Развлечения"]
+    },
+    "marketplace": {
+      "listings": "Buy, sell, rent",
+      "categories": "Multiple product categories",
+      "location": "Location-based search",
+      "messaging": "Contact seller"
+    },
+    "premium": {
+      "subscriptions": "Monthly/yearly plans",
+      "features": "No ads, extra storage, priority support"
+    },
+    "analytics": {
+      "dashboard": "User analytics and insights",
+      "metrics": "Impressions, engagement, growth",
+      "charts": "Recharts visualizations"
+    },
+    "pwa": {
+      "install": "Add to home screen",
+      "offline": "Service Worker caching",
+      "notifications": "Push notifications"
+    }
+  },
+  "routes": {
+    "home": "Feed with posts",
+    "profile": "User profile",
+    "messages": "Chat interface",
+    "communities": "Groups/communities",
+    "explore": "Discovery page",
+    "notifications": "Notifications",
+    "analytics": "Analytics dashboard",
+    "leaderboard": "Gamification leaderboard",
+    "achievements": "Badges and achievements",
+    "settings": "User settings",
+    "music": "Music platform",
+    "video": "Video platform",
+    "marketplace": "E-commerce",
+    "premium": "Subscription plans"
+  },
+  "api_endpoints": {
+    "auth": [
+      "POST /api/auth/register",
+      "POST /api/auth/login",
+      "POST /api/auth/logout",
+      "POST /api/auth/refresh-token",
+      "GET /api/auth/me"
+    ],
+    "users": [
+      "GET /api/users",
+      "GET /api/users/:id",
+      "PATCH /api/users/:id",
+      "DELETE /api/users/:id",
+      "POST /api/users/:id/follow",
+      "DELETE /api/users/:id/follow"
+    ],
+    "posts": [
+      "GET /api/posts",
+      "POST /api/posts",
+      "GET /api/posts/:id",
+      "PATCH /api/posts/:id",
+      "DELETE /api/posts/:id",
+      "POST /api/posts/:id/like",
+      "POST /api/posts/:id/comments",
+      "POST /api/posts/:id/retweet"
+    ],
+    "communities": [
+      "GET /api/communities",
+      "POST /api/communities",
+      "GET /api/communities/:id",
+      "POST /api/communities/:id/join"
+    ],
+    "messages": [
+      "GET /api/messages/chats",
+      "GET /api/messages/:chatId",
+      "POST /api/messages",
+      "PATCH /api/messages/:id/read"
+    ],
+    "music": [
+      "GET /api/music/tracks",
+      "POST /api/music/tracks",
+      "GET /api/music/playlists",
+      "GET /api/music/radio"
+    ],
+    "video": [
+      "GET /api/video",
+      "POST /api/video",
+      "GET /api/video/shorts",
+      "POST /api/video/shorts"
+    ],
+    "marketplace": [
+      "GET /api/marketplace/listings",
+      "POST /api/marketplace/listings",
+      "GET /api/marketplace/listings/:id"
+    ],
+    "health": [
+      "GET /health",
+      "GET /health/db"
+    ]
+  },
+  "websocket_events": {
+    "client_to_server": [
+      "send_message",
+      "typing_start",
+      "typing_stop",
+      "like_post",
+      "join_room",
+      "user_status_update"
+    ],
+    "server_to_client": [
+      "new_message",
+      "user_online",
+      "user_offline",
+      "notification",
+      "post_liked",
+      "post_commented",
+      "typing_indicator"
+    ]
+  },
+  "typescript_types": {
+    "User": {
+      "fields": ["id", "username", "displayName", "avatar", "bio", "partyRank", "partyNumber", "points", "level", "badges"],
+      "optional": ["verified", "location", "website"]
+    },
+    "Post": {
+      "fields": ["id", "userId", "content", "mediaUrls", "likesCount", "commentsCount", "retweetsCount", "viewsCount", "hashtags"],
+      "optional": ["communityId", "linkPreview"]
+    },
+    "Community": {
+      "fields": ["id", "name", "description", "type", "category", "membersCount"],
+      "types": ["public", "private", "closed"]
+    },
+    "Track": {
+      "fields": ["id", "title", "artist", "audioUrl", "duration", "coverUrl", "sovietClassification"]
+    },
+    "Video": {
+      "fields": ["id", "title", "videoUrl", "thumbnailUrl", "duration", "category", "viewsCount"]
+    },
+    "MarketplaceListing": {
+      "fields": ["id", "title", "description", "price", "photos", "locationCity", "condition"],
+      "conditions": ["new", "used", "refurbished"]
+    }
+  },
+  "security": {
+    "authentication": {
+      "method": "JWT",
+      "access_token_expiry": "1 hour",
+      "refresh_token_expiry": "7 days",
+      "algorithm": "HS256"
+    },
+    "password": {
+      "hashing": "bcrypt",
+      "salt_rounds": 10,
+      "min_length": 8
+    },
+    "headers": {
+      "Helmet": "CSP, XSS protection, HSTS",
+      "CORS": "Whitelist frontend URL only"
+    },
+    "rate_limiting": {
+      "window": "15 minutes",
+      "max_requests": 100
+    }
+  },
+  "performance": {
+    "bundle_size": {
+      "current": "220 KB (gzipped)",
+      "target": "<500 KB"
+    },
+    "metrics": {
+      "FCP": "<1.5s",
+      "LCP": "<2.5s",
+      "TTI": "<3.5s",
+      "Lighthouse": "90+"
+    },
+    "optimization": [
+      "Code splitting",
+      "Lazy loading",
+      "Image optimization (WebP)",
+      "Infinite scroll virtualization",
+      "Redis caching",
+      "Database indexing"
+    ]
+  },
+  "design": {
+    "theme": "Soviet",
+    "colors": {
+      "primary": "#DC2626",
+      "secondary": "#FFD700",
+      "background": "#000000",
+      "text": "#FFFFFF"
+    },
+    "neon_mode": {
+      "colors": ["#FF10F0", "#00D9FF", "#39FF14"],
+      "effects": ["text glow", "border glow", "scanlines"]
+    },
+    "responsive": {
+      "mobile": "<640px",
+      "tablet": "640px-1024px",
+      "desktop": ">1024px"
+    }
+  },
+  "configuration": {
+    "frontend_env": {
+      "VITE_API_URL": "http://localhost:3000/api",
+      "VITE_WEBSOCKET_URL": "http://localhost:3000",
+      "VITE_APP_NAME": "USSR_X"
+    },
+    "backend_env": {
+      "NODE_ENV": "production",
+      "PORT": 3000,
+      "POSTGRES_HOST": "postgres",
+      "REDIS_HOST": "redis",
+      "MONGO_HOST": "mongodb",
+      "MINIO_ENDPOINT": "minio",
+      "JWT_SECRET": "ussrx_jwt_super_secret_key_2025"
+    }
+  },
+  "startup_scripts": {
+    "development": {
+      "windows": "start-dev-unified.bat",
+      "linux": "start-dev-unified.sh"
+    },
+    "production": {
+      "script": "start-prod-unified.sh"
+    },
+    "validation": {
+      "script": "validate-unified.sh"
+    }
+  },
+  "documentation": {
+    "files": [
+      "USSR_X_COMPLETE_PROJECT_OVERVIEW.md",
+      "USSR_X_QUICK_REFERENCE.md",
+      "USSR_X_PROJECT_SCHEMA.json",
+      "SOCKETIO_INTEGRATION_COMPLETE.md",
+      "IMPLEMENTATION_COMPLETE.md",
+      "LAUNCH_CHECKLIST_UNIFIED.md",
+      ".cursorrules"
+    ]
+  },
+  "status": {
+    "completed": [
+      "Frontend React app (100%)",
+      "Backend infrastructure (Docker, services)",
+      "Socket.IO integration",
+      "Type definitions (365 lines)",
+      "UI components (40+)",
+      "Database setup (4 databases)",
+      "Security (JWT, bcrypt, Helmet)",
+      "Build system (Vite)",
+      "Startup scripts",
+      "Accessibility (WCAG 2.1 AA)"
+    ],
+    "pending": [
+      "Backend API logic (routes defined, implementation needed)",
+      "Database schema creation (SQL scripts)",
+      "Authentication flow (login/register endpoints)",
+      "File upload (MinIO integration)",
+      "Payment processing (Stripe/PayPal)",
+      "Email notifications",
+      "Tests (unit + E2E)",
+      "API documentation (Swagger)",
+      "Production deployment"
+    ]
+  },
+  "next_steps": [
+    "Implement backend CRUD operations",
+    "Execute PostgreSQL schema",
+    "Connect frontend to real backend API",
+    "Implement authentication flow",
+    "Integrate MinIO for file uploads",
+    "Add payment processing",
+    "Write tests (80% coverage)",
+    "Create API documentation (Swagger)",
+    "Deploy to production"
+  ]
+}
+

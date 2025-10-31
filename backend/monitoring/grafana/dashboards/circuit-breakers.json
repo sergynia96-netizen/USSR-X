@@ -1,0 +1,2 @@
+{"annotations":{"list":[]},"description":"Circuit Breakers Status","editable":true,"panels":[],"refresh":"30s","schemaVersion":38,"style":"dark","tags":["circuit-breaker"],"time":{"from":"now-1h","to":"now"},"timezone":"","title":"Circuit Breakers","uid":"circuit-breakers","version":0}
+

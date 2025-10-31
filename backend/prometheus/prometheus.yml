@@ -1,0 +1,142 @@
+# ================================================
+# FILE: prometheus/prometheus.yml
+# PURPOSE: Prometheus configuration для USSR X Backend monitoring
+# ================================================
+
+# Global configuration
+global:
+  # Scrape interval (как часто собирать метрики)
+  scrape_interval: 15s
+  
+  # Evaluation interval (как часто проверять alert rules)
+  evaluation_interval: 15s
+  
+  # Scrape timeout
+  scrape_timeout: 10s
+  
+  # External labels (добавляются ко всем метрикам)
+  external_labels:
+    cluster: 'ussrx-production'
+    environment: 'production'
+    region: 'us-east-1'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - 'alertmanager:9093'  # Docker service name
+      timeout: 10s
+
+# Alert rule files
+rule_files:
+  - '/etc/prometheus/alerts.yml'
+
+# Scrape configurations
+scrape_configs:
+  # ============================================
+  # Job 1: USSR X Backend (Node.js API + WebSocket)
+  # ============================================
+  - job_name: 'ussrx-backend'
+    
+    # Scrape interval для backend (может быть чаще чем global)
+    scrape_interval: 15s
+    scrape_timeout: 10s
+    
+    # Метрики endpoint
+    metrics_path: '/metrics'
+    
+    # Targets
+    static_configs:
+      - targets:
+          - 'host.docker.internal:3000'  # Backend на host machine
+        labels:
+          service: 'backend'
+          app: 'ussrx'
+          tier: 'api'
+    
+    # Relabeling (опционально)
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'ussrx-backend-primary'
+
+  # ============================================
+  # Job 2: Prometheus Self-Monitoring
+  # ============================================
+  - job_name: 'prometheus'
+    static_configs:
+      - targets:
+          - 'localhost:9090'
+        labels:
+          service: 'prometheus'
+          app: 'monitoring'
+
+  # ============================================
+  # Job 3: Grafana Monitoring
+  # ============================================
+  - job_name: 'grafana'
+    static_configs:
+      - targets:
+          - 'grafana:3000'
+        labels:
+          service: 'grafana'
+          app: 'monitoring'
+
+  # ============================================
+  # Job 4: Alertmanager Monitoring
+  # ============================================
+  - job_name: 'alertmanager'
+    static_configs:
+      - targets:
+          - 'alertmanager:9093'
+        labels:
+          service: 'alertmanager'
+          app: 'monitoring'
+
+  # ============================================
+  # Job 5: PostgreSQL Exporter (опционально)
+  # ============================================
+  # Раскомментируйте после установки postgres_exporter
+  # - job_name: 'postgres'
+  #   static_configs:
+  #     - targets:
+  #         - 'postgres-exporter:9187'
+  #       labels:
+  #         service: 'postgresql'
+  #         database: 'ussrx_db'
+
+  # ============================================
+  # Job 6: Redis Exporter (опционально)
+  # ============================================
+  # Раскомментируйте после установки redis_exporter
+  # - job_name: 'redis'
+  #   static_configs:
+  #     - targets:
+  #         - 'redis-exporter:9121'
+  #       labels:
+  #         service: 'redis'
+  #         cache: 'main'
+
+  # ============================================
+  # Job 7: Node Exporter (System Metrics - опционально)
+  # ============================================
+  # Раскомментируйте для мониторинга CPU/Memory/Disk
+  # - job_name: 'node'
+  #   static_configs:
+  #     - targets:
+  #         - 'node-exporter:9100'
+  #       labels:
+  #         service: 'node-exporter'
+  #         instance: 'host-machine'
+
+# ============================================
+# NOTES:
+# ================================================
+# 1. Backend должен экспортировать метрики на /metrics endpoint
+# 2. Docker service name 'host.docker.internal' для доступа к host
+# 3. Alert rules загружаются из alerts.yml
+# 4. Alertmanager получает alerts через targets выше
+# 5. Retention: 30 days, max 10GB
+# ================================================
+

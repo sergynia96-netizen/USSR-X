@@ -1,0 +1,207 @@
+# ================================================
+# FILE: alertmanager/alertmanager.yml
+# PURPOSE: Alertmanager configuration для routing alerts в PagerDuty/Slack/Email
+# ================================================
+
+# Global configuration
+global:
+  # Resolve timeout (время после которого alert считается resolved)
+  resolve_timeout: 5m
+  
+  # Slack webhook (PLACEHOLDER - замените на реальный)
+  slack_api_url: 'https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK'
+  
+  # PagerDuty integration key (PLACEHOLDER)
+  pagerduty_url: 'https://events.pagerduty.com/v2/enqueue'
+
+# Templates для notification messages
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# Route configuration
+route:
+  # Default receiver для alerts
+  receiver: 'default'
+  
+  # Grouping settings
+  group_by: ['alertname', 'severity', 'service']
+  group_wait: 30s        # Wait 30s before sending first notification
+  group_interval: 5m     # Wait 5m before sending new alerts in group
+  repeat_interval: 4h    # Repeat notification every 4h if still firing
+  
+  # Routes по severity
+  routes:
+    # CRITICAL alerts → PagerDuty (немедленно)
+    - match:
+        severity: critical
+      receiver: 'pagerduty-critical'
+      group_wait: 10s          # Faster for critical
+      repeat_interval: 1h      # More frequent
+      continue: true           # Also send to other receivers
+    
+    # WARNING alerts → Slack
+    - match:
+        severity: warning
+      receiver: 'slack-warnings'
+      group_wait: 1m
+      repeat_interval: 2h
+    
+    # INFO alerts → Email
+    - match:
+        severity: info
+      receiver: 'email-info'
+      group_wait: 5m
+      repeat_interval: 12h
+    
+    # Database alerts → специальный канал
+    - match_re:
+        alertname: '(PostgreSQL|Redis|MongoDB|Database).*'
+      receiver: 'slack-database'
+      group_by: ['alertname', 'database']
+      continue: true
+    
+    # Circuit breaker alerts → dedicated channel
+    - match_re:
+        alertname: 'CircuitBreaker.*'
+      receiver: 'slack-circuit-breaker'
+      continue: true
+
+# Inhibition rules (подавление менее важных alerts)
+inhibit_rules:
+  # Если database down, не алертить о slow queries
+  - source_match:
+      alertname: 'PostgreSQLDown'
+    target_match_re:
+      alertname: 'Slow.*Query'
+    equal: ['database']
+  
+  # Если circuit breaker open, не алертить о high error rate
+  - source_match:
+      alertname: 'CircuitBreakerOpen'
+    target_match_re:
+      alertname: 'HighErrorRate'
+    equal: ['service']
+
+# Receivers (notification destinations)
+receivers:
+  # ============================================
+  # Default receiver (fallback)
+  # ============================================
+  - name: 'default'
+    slack_configs:
+      - channel: '#ussrx-alerts-all'
+        title: '🔔 USSR X Alert'
+        text: |
+          *Alert:* {{ .GroupLabels.alertname }}
+          *Severity:* {{ .CommonLabels.severity }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+        send_resolved: true
+
+  # ============================================
+  # PagerDuty - Critical alerts (24/7 on-call)
+  # ============================================
+  - name: 'pagerduty-critical'
+    pagerduty_configs:
+      - service_key: 'YOUR_PAGERDUTY_SERVICE_KEY'  # REPLACE WITH REAL KEY
+        severity: 'critical'
+        description: '{{ .CommonAnnotations.summary }}'
+        details:
+          firing: '{{ .Alerts.Firing | len }}'
+          summary: '{{ .CommonAnnotations.summary }}'
+          description: '{{ .CommonAnnotations.description }}'
+        send_resolved: true
+
+  # ============================================
+  # Slack - Warning alerts
+  # ============================================
+  - name: 'slack-warnings'
+    slack_configs:
+      - channel: '#ussrx-warnings'
+        username: 'USSR X Monitoring'
+        icon_emoji: ':warning:'
+        title: '⚠️ Warning Alert'
+        text: |
+          *Alert:* {{ .GroupLabels.alertname }}
+          *Service:* {{ .CommonLabels.service }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+          *Description:* {{ .CommonAnnotations.description }}
+          
+          *Firing Alerts:* {{ .Alerts.Firing | len }}
+          *Resolved Alerts:* {{ .Alerts.Resolved | len }}
+        send_resolved: true
+        color: '{{ if eq .Status "firing" }}warning{{ else }}good{{ end }}'
+
+  # ============================================
+  # Slack - Database specific alerts
+  # ============================================
+  - name: 'slack-database'
+    slack_configs:
+      - channel: '#ussrx-database'
+        username: 'Database Monitor'
+        icon_emoji: ':database:'
+        title: '🗄️ Database Alert'
+        text: |
+          *Alert:* {{ .GroupLabels.alertname }}
+          *Database:* {{ .CommonLabels.database }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+        send_resolved: true
+
+  # ============================================
+  # Slack - Circuit breaker alerts
+  # ============================================
+  - name: 'slack-circuit-breaker'
+    slack_configs:
+      - channel: '#ussrx-circuit-breakers'
+        username: 'Circuit Breaker Monitor'
+        icon_emoji: ':electric_plug:'
+        title: '🔌 Circuit Breaker Alert'
+        text: |
+          *Service:* {{ .CommonLabels.service }}
+          *State:* {{ .CommonLabels.state }}
+          *Summary:* {{ .CommonAnnotations.summary }}
+        send_resolved: true
+
+  # ============================================
+  # Email - Info alerts (низкий приоритет)
+  # ============================================
+  - name: 'email-info'
+    email_configs:
+      - to: 'alerts@ussrx.com'  # REPLACE WITH REAL EMAIL
+        from: 'monitoring@ussrx.com'
+        smarthost: 'smtp.gmail.com:587'  # REPLACE WITH REAL SMTP
+        auth_username: 'monitoring@ussrx.com'
+        auth_password: 'YOUR_EMAIL_PASSWORD'  # REPLACE
+        require_tls: true
+        headers:
+          Subject: '{{ .GroupLabels.alertname }} - USSR X Monitoring'
+        html: |
+          <h2>USSR X Monitoring Alert</h2>
+          <p><strong>Alert:</strong> {{ .GroupLabels.alertname }}</p>
+          <p><strong>Severity:</strong> {{ .CommonLabels.severity }}</p>
+          <p><strong>Summary:</strong> {{ .CommonAnnotations.summary }}</p>
+          <p><strong>Description:</strong> {{ .CommonAnnotations.description }}</p>
+          <p><strong>Time:</strong> {{ .StartsAt }}</p>
+        send_resolved: true
+
+# ================================================
+# CONFIGURATION STEPS:
+# ================================================
+# 1. Slack Integration:
+#    - Create Slack app at https://api.slack.com/apps
+#    - Enable Incoming Webhooks
+#    - Add webhook URL to slack_api_url above
+#    - Create channels: #ussrx-alerts-all, #ussrx-warnings, etc.
+#
+# 2. PagerDuty Integration:
+#    - Go to https://your-domain.pagerduty.com/services
+#    - Create new service
+#    - Get Integration Key
+#    - Replace service_key above
+#
+# 3. Email Integration:
+#    - Set up SMTP (Gmail, SendGrid, etc.)
+#    - Update smarthost, auth_username, auth_password
+#    - Test with: amtool check-config alertmanager.yml
+# ================================================
+

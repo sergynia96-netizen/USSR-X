@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="СССР X - Советская социальная сеть нового поколения">
+    <title>🚩 СССР X - Backend API</title>
+    <style>
+        :root {
+            --red-soviet: #c01530;
+            --cyan-neon: #20a08f;
+            --black-bg: #000000;
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #000000 0%, #1a0a0a 50%, #0a1a1a 100%);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Фоновая анимация */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(192, 21, 48, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(32, 160, 143, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                0 0 40px rgba(192, 21, 48, 0.2),
+                inset 0 0 20px rgba(255, 255, 255, 0.02);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        .logo {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+            text-shadow: 
+                0 0 10px var(--red-soviet),
+                0 0 20px var(--red-soviet),
+                0 0 30px var(--red-soviet);
+            animation: neonPulse 2s ease-in-out infinite;
+        }
+
+        .tagline {
+            font-size: 1.5rem;
+            color: var(--text-secondary);
+            margin-bottom: 1rem;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: rgba(32, 160, 143, 0.2);
+            border: 1px solid var(--cyan-neon);
+            border-radius: 50px;
+            font-size: 1.1rem;
+            box-shadow: 0 0 20px rgba(32, 160, 143, 0.4);
+            animation: statusBlink 3s ease-in-out infinite;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            background: var(--cyan-neon);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--cyan-neon);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        /* Tech Stack Grid */
+        .section-title {
+            font-size: 2rem;
+            text-align: center;
+            margin: 3rem 0 2rem;
+            color: var(--cyan-neon);
+            text-shadow: 0 0 10px var(--cyan-neon);
+        }
+
+        .tech-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .tech-card {
+            padding: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .tech-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(192, 21, 48, 0.1) 0%, rgba(32, 160, 143, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .tech-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--cyan-neon);
+            box-shadow: 
+                0 10px 40px rgba(0, 0, 0, 0.4),
+                0 0 30px rgba(32, 160, 143, 0.3);
+        }
+
+        .tech-card:hover::before {
+            opacity: 1;
+        }
+
+        .tech-card h3 {
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            color: var(--red-soviet);
+            text-shadow: 0 0 10px rgba(192, 21, 48, 0.5);
+            position: relative;
+            z-index: 1;
+        }
+
+        .tech-list {
+            list-style: none;
+            position: relative;
+            z-index: 1;
+        }
+
+        .tech-list li {
+            padding: 0.5rem 0;
+            padding-left: 1.5rem;
+            position: relative;
+            color: var(--text-secondary);
+            transition: color 0.3s ease;
+        }
+
+        .tech-list li::before {
+            content: '⚡';
+            position: absolute;
+            left: 0;
+            color: var(--cyan-neon);
+        }
+
+        .tech-card:hover .tech-list li {
+            color: var(--text-primary);
+        }
+
+        /* API Endpoints */
+        .endpoints-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .endpoint-link {
+            display: block;
+            padding: 1.5rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            text-decoration: none;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .endpoint-link::after {
+            content: '→';
+            position: absolute;
+            right: 1.5rem;
+            top: 50%;
+            transform: translateY(-50%);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .endpoint-link:hover {
+            border-color: var(--red-soviet);
+            box-shadow: 0 0 20px rgba(192, 21, 48, 0.4);
+            padding-right: 3rem;
+        }
+
+        .endpoint-link:hover::after {
+            opacity: 1;
+            right: 1rem;
+        }
+
+        .endpoint-title {
+            font-weight: bold;
+            color: var(--cyan-neon);
+            margin-bottom: 0.5rem;
+        }
+
+        .endpoint-url {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        /* Features */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .feature-badge {
+            padding: 1rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .feature-badge:hover {
+            transform: scale(1.05);
+            border-color: var(--cyan-neon);
+            box-shadow: 0 0 20px rgba(32, 160, 143, 0.3);
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            padding: 2rem;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(192, 21, 48, 0.4);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--red-soviet);
+            text-shadow: 0 0 10px rgba(192, 21, 48, 0.5);
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--glass-border);
+            margin-top: 3rem;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes neonPulse {
+            0%, 100% {
+                text-shadow: 
+                    0 0 10px var(--red-soviet),
+                    0 0 20px var(--red-soviet),
+                    0 0 30px var(--red-soviet);
+            }
+            50% {
+                text-shadow: 
+                    0 0 20px var(--red-soviet),
+                    0 0 30px var(--red-soviet),
+                    0 0 40px var(--red-soviet),
+                    0 0 50px var(--red-soviet);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.7;
+                transform: scale(1.2);
+            }
+        }
+
+        @keyframes statusBlink {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(32, 160, 143, 0.4);
+            }
+            50% {
+                box-shadow: 0 0 30px rgba(32, 160, 143, 0.6);
+            }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .logo {
+                font-size: 2rem;
+            }
+
+            .tagline {
+                font-size: 1.2rem;
+            }
+
+            .section-title {
+                font-size: 1.5rem;
+            }
+
+            .tech-grid,
+            .endpoints-grid,
+            .features-grid,
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header {
+                padding: 1.5rem;
+            }
+
+            .logo {
+                font-size: 1.5rem;
+            }
+
+            .tagline {
+                font-size: 1rem;
+            }
+
+            .status {
+                font-size: 0.9rem;
+                padding: 0.5rem 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">🚩 СССР X</div>
+            <div class="tagline">Социальная сеть советского будущего</div>
+            <div class="status">
+                <span class="status-dot"></span>
+                Backend API Ready + Production Stack
+            </div>
+        </header>
+
+        <!-- Tech Stack -->
+        <h2 class="section-title">⚙️ Технологический стек</h2>
+        <div class="tech-grid">
+            <div class="tech-card">
+                <h3>Backend</h3>
+                <ul class="tech-list">
+                    <li>Node.js + Express.js</li>
+                    <li>TypeScript 100%</li>
+                    <li>PostgreSQL 15</li>
+                    <li>Redis 7</li>
+                    <li>Socket.IO (WebSocket)</li>
+                </ul>
+            </div>
+            <div class="tech-card">
+                <h3>Frontend</h3>
+                <ul class="tech-list">
+                    <li>React 18.3</li>
+                    <li>TypeScript 5.3</li>
+                    <li>Tailwind CSS 4.0</li>
+                    <li>Vite 5.0</li>
+                    <li>PWA Ready</li>
+                </ul>
+            </div>
+            <div class="tech-card">
+                <h3>DevOps</h3>
+                <ul class="tech-list">
+                    <li>Prometheus Metrics</li>
+                    <li>Grafana Dashboards</li>
+                    <li>Nginx Load Balancer</li>
+                    <li>Docker + Compose</li>
+                    <li>MinIO Storage (S3)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- API Endpoints -->
+        <h2 class="section-title">🔌 API Endpoints</h2>
+        <div class="endpoints-grid">
+            <a href="/api/posts" class="endpoint-link">
+                <div class="endpoint-title">📝 Posts API</div>
+                <div class="endpoint-url">/api/posts</div>
+            </a>
+            <a href="/api/users" class="endpoint-link">
+                <div class="endpoint-title">👥 Users API</div>
+                <div class="endpoint-url">/api/users</div>
+            </a>
+            <a href="/health" class="endpoint-link">
+                <div class="endpoint-title">💚 Health Check</div>
+                <div class="endpoint-url">/health</div>
+            </a>
+            <a href="http://localhost:3001" class="endpoint-link" target="_blank">
+                <div class="endpoint-title">📊 Grafana</div>
+                <div class="endpoint-url">localhost:3001</div>
+            </a>
+            <a href="http://localhost:9090" class="endpoint-link" target="_blank">
+                <div class="endpoint-title">📈 Prometheus</div>
+                <div class="endpoint-url">localhost:9090</div>
+            </a>
+            <a href="/socket.io" class="endpoint-link">
+                <div class="endpoint-title">⚡ WebSocket</div>
+                <div class="endpoint-url">/socket.io</div>
+            </a>
+        </div>
+
+        <!-- Features -->
+        <h2 class="section-title">✨ Функции платформы</h2>
+        <div class="features-grid">
+            <div class="feature-badge">💬 Real-time chat</div>
+            <div class="feature-badge">📰 Social feed</div>
+            <div class="feature-badge">🔍 Advanced search</div>
+            <div class="feature-badge">🎬 Media streaming</div>
+            <div class="feature-badge">🛒 Marketplace</div>
+            <div class="feature-badge">👑 Premium</div>
+        </div>
+
+        <!-- Stats -->
+        <h2 class="section-title">📊 Статистика системы</h2>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number">30+</span>
+                <span class="stat-label">Database Tables</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">50+</span>
+                <span class="stat-label">API Endpoints</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-number">100%</span>
+                <span class="stat-label">TypeScript</span>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>🚩 СССР X - Backend API v1.0</p>
+            <p>Производственная среда готова к запуску</p>
+            <p style="margin-top: 1rem; font-size: 0.9rem;">
+                Made with ❤️ in Soviet Cyberpunk style
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Простые анимации и интерактивность
+        document.addEventListener('DOMContentLoaded', () => {
+            // Анимация появления карточек
+            const cards = document.querySelectorAll('.tech-card, .stat-card, .feature-badge, .endpoint-link');
+            
+            const observerOptions = {
+                threshold: 0.1,
+                rootMargin: '0px 0px -50px 0px'
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry, index) => {
+                    if (entry.isIntersecting) {
+                        setTimeout(() => {
+                            entry.target.style.opacity = '1';
+                            entry.target.style.transform = 'translateY(0)';
+                        }, index * 50);
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+
+            cards.forEach(card => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                card.style.transition = 'all 0.6s ease-out';
+                observer.observe(card);
+            });
+
+            // Усиление neon эффекта при наведении на логотип
+            const logo = document.querySelector('.logo');
+            logo.addEventListener('mouseenter', () => {
+                logo.style.textShadow = `
+                    0 0 20px var(--red-soviet),
+                    0 0 40px var(--red-soviet),
+                    0 0 60px var(--red-soviet),
+                    0 0 80px var(--red-soviet)
+                `;
+            });
+            logo.addEventListener('mouseleave', () => {
+                logo.style.textShadow = '';
+            });
+
+            // Динамическая подсветка endpoint-ссылок
+            const endpointLinks = document.querySelectorAll('.endpoint-link');
+            endpointLinks.forEach(link => {
+                link.addEventListener('mouseenter', (e) => {
+                    const rect = e.target.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    const glow = document.createElement('div');
+                    glow.style.position = 'absolute';
+                    glow.style.left = x + 'px';
+                    glow.style.top = y + 'px';
+                    glow.style.width = '100px';
+                    glow.style.height = '100px';
+                    glow.style.background = 'radial-gradient(circle, rgba(192, 21, 48, 0.3) 0%, transparent 70%)';
+                    glow.style.transform = 'translate(-50%, -50%)';
+                    glow.style.pointerEvents = 'none';
+                    glow.style.transition = 'opacity 0.5s ease-out';
+                    
+                    e.target.appendChild(glow);
+                    
+                    setTimeout(() => {
+                        glow.style.opacity = '0';
+                        setTimeout(() => glow.remove(), 500);
+                    }, 100);
+                });
+            });
+
+            // Консольное сообщение для разработчиков
+            console.log('%c🚩 СССР X Backend API', 
+                'color: #c01530; font-size: 24px; font-weight: bold; text-shadow: 0 0 10px #c01530;');
+            console.log('%cДобро пожаловать в советское киберпанк будущее!', 
+                'color: #20a08f; font-size: 16px;');
+            console.log('%cAPI Documentation: /api/docs', 
+                'color: #ffffff; font-size: 14px;');
+        });
+
+        // Параллакс эффект для фона при движении мыши
+        document.addEventListener('mousemove', (e) => {
+            const moveX = (e.clientX - window.innerWidth / 2) / 50;
+            const moveY = (e.clientY - window.innerHeight / 2) / 50;
+            
+            document.body.style.backgroundPosition = `${50 + moveX}% ${50 + moveY}%`;
+        });
+    </script>
+</body>
+</html>
+

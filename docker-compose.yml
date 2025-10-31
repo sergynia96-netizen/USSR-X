@@ -1,0 +1,145 @@
+﻿version: '3.8'
+
+services:
+  # PostgreSQL - Main Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: ussrx-postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ussrx_db}
+      POSTGRES_USER: ${POSTGRES_USER:-ussrx_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ussrx_secure_pass_2025}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-ussrx_admin} -d ${POSTGRES_DB:-ussrx_db}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ussrx-network
+
+  # MongoDB - Logs & Analytics
+  mongodb:
+    image: mongo:7
+    container_name: ussrx-mongodb
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USER:-ussrx_admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-ussrx_mongo_pass_2025}
+      MONGO_INITDB_DATABASE: ${MONGO_DB:-ussrx_logs}
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ussrx-network
+
+  # Redis - Cache & Pub/Sub (Unified Service для 1M users)
+  redis:
+    image: redis:7-alpine
+    container_name: ussrx-redis
+    restart: always
+    command: >
+      redis-server 
+      --requirepass ${REDIS_PASSWORD:-ussrx_redis_pass_2025} 
+      --appendonly yes 
+      --maxmemory 2gb 
+      --maxmemory-policy allkeys-lfu
+      --lazyfree-lazy-user-del yes
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD:-ussrx_redis_pass_2025}', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - ussrx-network
+
+  # MinIO - S3-compatible Storage
+  minio:
+    image: minio/minio:latest
+    container_name: ussrx-minio
+    restart: always
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-ussrx_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-ussrx_minio_secure_2025}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - ussrx-network
+
+  # Backend - Express API + WebSocket
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ussrx-backend
+    restart: always
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 3000
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-ussrx_db}
+      POSTGRES_USER: ${POSTGRES_USER:-ussrx_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ussrx_secure_pass_2025}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-ussrx_redis_pass_2025}
+      MONGO_HOST: mongodb
+      MONGO_PORT: 27017
+      MONGO_USER: ${MONGO_USER:-ussrx_admin}
+      MONGO_PASSWORD: ${MONGO_PASSWORD:-ussrx_mongo_pass_2025}
+      MONGO_DB: ${MONGO_DB:-ussrx_logs}
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-ussrx_admin}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-ussrx_minio_secure_2025}
+      JWT_SECRET: ${JWT_SECRET:-ussrx_jwt_super_secret_key_2025}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      mongodb:
+        condition: service_started
+      minio:
+        condition: service_healthy
+    networks:
+      - ussrx-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  mongodb_data:
+  minio_data:
+
+networks:
+  ussrx-network:
+    driver: bridge
+

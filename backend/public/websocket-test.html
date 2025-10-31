@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚩 USSR X - WebSocket Test</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #000000 0%, #1a0a0a 50%, #0a1a1a 100%);
+            color: #ffffff;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #c01530;
+            text-shadow: 0 0 10px #c01530;
+            margin-bottom: 20px;
+        }
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .status.connected {
+            border-color: #20a08f;
+            box-shadow: 0 0 20px rgba(32, 160, 143, 0.3);
+        }
+        .status.disconnected {
+            border-color: #c01530;
+            box-shadow: 0 0 20px rgba(192, 21, 48, 0.3);
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        button {
+            padding: 12px 20px;
+            background: rgba(192, 21, 48, 0.8);
+            border: 1px solid #c01530;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: rgba(192, 21, 48, 1);
+            box-shadow: 0 0 15px rgba(192, 21, 48, 0.5);
+            transform: translateY(-2px);
+        }
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        input {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: #ffffff;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        .log {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            margin-bottom: 10px;
+            padding: 8px;
+            border-left: 3px solid #20a08f;
+            background: rgba(32, 160, 143, 0.1);
+            border-radius: 4px;
+        }
+        .log-entry.error {
+            border-left-color: #c01530;
+            background: rgba(192, 21, 48, 0.1);
+        }
+        .log-entry.success {
+            border-left-color: #20a08f;
+            background: rgba(32, 160, 143, 0.1);
+        }
+        .notification {
+            background: rgba(192, 21, 48, 0.2);
+            border: 1px solid #c01530;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            animation: slideIn 0.3s ease;
+        }
+        @keyframes slideIn {
+            from {
+                transform: translateX(-100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .notification-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .notification-title {
+            font-weight: bold;
+            color: #c01530;
+        }
+        .notification-content {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚩 USSR X - WebSocket Notifications Test</h1>
+        
+        <div id="status" class="status disconnected">
+            <strong>Status:</strong> <span id="statusText">Disconnected</span>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="userId" placeholder="User ID (UUID)" value="a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11">
+            <input type="text" id="postId" placeholder="Post ID (UUID)" value="68b2cdb7-3d99-4682-9d3a-adc42ad8fd36">
+        </div>
+
+        <div class="controls">
+            <button onclick="connect()">🔌 Connect</button>
+            <button onclick="disconnect()">❌ Disconnect</button>
+            <button onclick="authenticate()">🔐 Authenticate</button>
+            <button onclick="testLike()">❤️ Test Like</button>
+            <button onclick="subscribePost()">📌 Subscribe Post</button>
+            <button onclick="getUnreadCount()">📊 Get Unread</button>
+        </div>
+
+        <div id="notifications"></div>
+
+        <h3 style="margin-top: 30px; margin-bottom: 10px;">📜 Event Log:</h3>
+        <div id="log" class="log"></div>
+    </div>
+
+    <script>
+        let socket = null;
+        const notificationsDiv = document.getElementById('notifications');
+        const logDiv = document.getElementById('log');
+        const statusDiv = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+
+        function log(message, type = 'info') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logDiv.insertBefore(entry, logDiv.firstChild);
+        }
+
+        function updateStatus(connected) {
+            if (connected) {
+                statusDiv.className = 'status connected';
+                statusText.textContent = 'Connected ✅';
+            } else {
+                statusDiv.className = 'status disconnected';
+                statusText.textContent = 'Disconnected ❌';
+            }
+        }
+
+        function connect() {
+            if (socket && socket.connected) {
+                log('Already connected', 'error');
+                return;
+            }
+
+            log('Connecting to WebSocket server...', 'info');
+            socket = io('http://localhost:3000/notifications', {
+                transports: ['websocket', 'polling'],
+                reconnection: true,
+                reconnectionDelay: 1000,
+                reconnectionAttempts: 5,
+            });
+
+            socket.on('connect', () => {
+                log('✅ Connected to WebSocket server', 'success');
+                updateStatus(true);
+            });
+
+            socket.on('disconnect', () => {
+                log('❌ Disconnected from server', 'error');
+                updateStatus(false);
+            });
+
+            socket.on('connect_error', (error) => {
+                log(`Connection error: ${error.message}`, 'error');
+                updateStatus(false);
+            });
+
+            socket.on('authenticated', (data) => {
+                log(`🔐 Authenticated as user: ${data.userId}`, 'success');
+            });
+
+            socket.on('auth_error', (error) => {
+                log(`❌ Auth error: ${error.message}`, 'error');
+            });
+
+            socket.on('notification', (notification) => {
+                log(`🔔 Notification received: ${notification.event}`, 'success');
+                showNotification(notification);
+            });
+
+            socket.on('post_update', (update) => {
+                log(`📌 Post update: ${update.type} (likes: ${update.likes_count})`, 'success');
+                if (update.type === 'like') {
+                    showNotification({
+                        event: 'post_like_update',
+                        data: {
+                            post_id: update.postId,
+                            likes_count: update.likes_count,
+                            username: update.username,
+                        },
+                    });
+                }
+            });
+
+            socket.on('unread_count', (data) => {
+                log(`📊 Unread notifications: ${data.count}`, 'success');
+            });
+
+            socket.on('subscribed', (data) => {
+                log(`✅ Subscribed to: ${data.type} (${data.id})`, 'success');
+            });
+
+            socket.on('unsubscribed', (data) => {
+                log(`✅ Unsubscribed from: ${data.type} (${data.id})`, 'success');
+            });
+
+            socket.on('error', (error) => {
+                log(`❌ Error: ${JSON.stringify(error)}`, 'error');
+            });
+        }
+
+        function disconnect() {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+                log('Disconnected', 'info');
+                updateStatus(false);
+            }
+        }
+
+        function authenticate() {
+            if (!socket || !socket.connected) {
+                log('Not connected! Connect first.', 'error');
+                return;
+            }
+
+            const userId = document.getElementById('userId').value;
+            if (!userId) {
+                log('Please enter User ID', 'error');
+                return;
+            }
+
+            log(`Authenticating as ${userId}...`, 'info');
+            socket.emit('authenticate', {
+                userId: userId,
+                token: 'test-token', // В production использовать JWT
+            });
+        }
+
+        function subscribePost() {
+            if (!socket || !socket.connected) {
+                log('Not connected! Connect first.', 'error');
+                return;
+            }
+
+            const postId = document.getElementById('postId').value;
+            if (!postId) {
+                log('Please enter Post ID', 'error');
+                return;
+            }
+
+            log(`Subscribing to post ${postId}...`, 'info');
+            socket.emit('subscribe_post', { postId });
+        }
+
+        function getUnreadCount() {
+            if (!socket || !socket.connected) {
+                log('Not connected! Connect first.', 'error');
+                return;
+            }
+
+            log('Requesting unread count...', 'info');
+            socket.emit('get_unread_count');
+        }
+
+        async function testLike() {
+            const postId = document.getElementById('postId').value;
+            const userId = document.getElementById('userId').value;
+
+            if (!postId) {
+                log('Please enter Post ID', 'error');
+                return;
+            }
+
+            try {
+                log(`Sending like request for post ${postId}...`, 'info');
+                
+                const response = await fetch('http://localhost:3000/api/likes', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-user-id': userId,
+                    },
+                    body: JSON.stringify({
+                        target_id: postId,
+                        target_type: 'post',
+                    }),
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    log(`✅ Like ${data.liked ? 'added' : 'removed'}! Count: ${data.likes_count}`, 'success');
+                    if (data.liked) {
+                        log('⏳ Waiting for WebSocket notification...', 'info');
+                    }
+                } else {
+                    log(`❌ Like failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Request error: ${error.message}`, 'error');
+            }
+        }
+
+        function showNotification(notification) {
+            const notifDiv = document.createElement('div');
+            notifDiv.className = 'notification';
+            
+            const header = document.createElement('div');
+            header.className = 'notification-header';
+            header.innerHTML = `
+                <span class="notification-title">🔔 ${notification.event}</span>
+                <span style="color: rgba(255,255,255,0.5); font-size: 12px;">
+                    ${new Date(notification.timestamp || notification.created_at).toLocaleTimeString()}
+                </span>
+            `;
+            
+            const content = document.createElement('div');
+            content.className = 'notification-content';
+            
+            if (notification.data) {
+                if (notification.data.liker_display_name) {
+                    content.innerHTML = `
+                        <strong>${notification.data.liker_display_name}</strong> поставил(а) лайк<br>
+                        <small>${notification.data.title || 'Комментарий'}</small>
+                    `;
+                } else if (notification.data.likes_count !== undefined) {
+                    content.innerHTML = `
+                        Пост обновлен: ${notification.data.likes_count} лайков<br>
+                        <small>От: ${notification.data.username || 'unknown'}</small>
+                    `;
+                } else {
+                    content.textContent = JSON.stringify(notification.data, null, 2);
+                }
+            } else {
+                content.textContent = JSON.stringify(notification, null, 2);
+            }
+            
+            notifDiv.appendChild(header);
+            notifDiv.appendChild(content);
+            notificationsDiv.insertBefore(notifDiv, notificationsDiv.firstChild);
+            
+            // Автоматически удалить через 10 секунд
+            setTimeout(() => {
+                notifDiv.style.opacity = '0';
+                setTimeout(() => notifDiv.remove(), 300);
+            }, 10000);
+        }
+
+        // Auto-connect on load
+        window.addEventListener('load', () => {
+            log('Page loaded. Click "Connect" to start.', 'info');
+        });
+    </script>
+</body>
+</html>

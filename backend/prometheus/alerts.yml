@@ -1,0 +1,256 @@
+# Русский: Prometheus Alert Rules для USSR X Backend
+# Мониторинг производительности, ошибок и деградации сервисов
+
+groups:
+  - name: ussrx_api_alerts
+    interval: 30s
+    rules:
+      # High Error Rate Alert
+      - alert: HighErrorRate
+        expr: |
+          (sum(rate(http_requests_total{status_code=~"5.."}[5m])) /
+           sum(rate(http_requests_total[5m]))) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "High API error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} (threshold: 1%)"
+          
+      # High API Latency
+      - alert: HighAPILatency
+        expr: |
+          histogram_quantile(0.99, http_request_duration_seconds_bucket) > 0.2
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: "High API latency (p99)"
+          description: "p99 latency is {{ $value }}s (threshold: 200ms)"
+          
+      # Very High API Latency
+      - alert: VeryHighAPILatency
+        expr: |
+          histogram_quantile(0.99, http_request_duration_seconds_bucket) > 0.5
+        for: 3m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: "Very high API latency (p99)"
+          description: "p99 latency is {{ $value }}s (threshold: 500ms)"
+
+  - name: ussrx_database_alerts
+    interval: 30s
+    rules:
+      # Database Connection Pool Exhausted
+      - alert: DatabaseConnectionPoolExhausted
+        expr: |
+          (db_connection_pool_active / 20) > 0.8
+        for: 2m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "Database connection pool nearly exhausted"
+          description: "Connection pool utilization: {{ $value | humanizePercentage }}"
+          
+      # Slow Database Queries
+      - alert: SlowDatabaseQueries
+        expr: |
+          histogram_quantile(0.95, db_query_duration_seconds_bucket) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "Slow database queries detected"
+          description: "p95 query duration is {{ $value }}s (threshold: 100ms)"
+          
+      # Database Query Errors
+      - alert: DatabaseQueryErrors
+        expr: |
+          (sum(rate(db_queries_total{status="error"}[5m])) /
+           sum(rate(db_queries_total[5m]))) > 0.05
+        for: 3m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "High database query error rate"
+          description: "Error rate: {{ $value | humanizePercentage }} (threshold: 5%)"
+
+  - name: ussrx_cache_alerts
+    interval: 60s
+    rules:
+      # Low Cache Hit Rate
+      - alert: LowCacheHitRate
+        expr: |
+          (sum(rate(cache_hits_total[5m])) /
+           (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])))) < 0.7
+        for: 10m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }} (threshold: 70%)"
+          
+      # Cache Size Growing
+      - alert: CacheSizeGrowing
+        expr: |
+          deriv(cache_size_bytes[30m]) > 0
+        for: 1h
+        labels:
+          severity: info
+          component: cache
+        annotations:
+          summary: "Cache size continuously growing"
+          description: "Cache size growth rate: {{ $value }} bytes/sec"
+
+  - name: ussrx_websocket_alerts
+    interval: 30s
+    rules:
+      # High WebSocket Connection Count
+      - alert: HighWebSocketConnections
+        expr: |
+          websocket_connections_active > 50000
+        for: 5m
+        labels:
+          severity: warning
+          component: websocket
+        annotations:
+          summary: "High number of WebSocket connections"
+          description: "Active connections: {{ $value }} (threshold: 50K)"
+          
+      # WebSocket Message Processing Slow
+      - alert: SlowWebSocketMessageProcessing
+        expr: |
+          histogram_quantile(0.99, websocket_message_duration_seconds_bucket) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          component: websocket
+        annotations:
+          summary: "Slow WebSocket message processing"
+          description: "p99 processing time: {{ $value }}s (threshold: 100ms)"
+
+  - name: ussrx_circuit_breaker_alerts
+    interval: 15s
+    rules:
+      # Circuit Breaker Open
+      - alert: CircuitBreakerOpen
+        expr: |
+          circuit_breaker_state == 2
+        for: 1m
+        labels:
+          severity: critical
+          component: circuit_breaker
+        annotations:
+          summary: "Circuit breaker {{ $labels.service }} is OPEN"
+          description: "Service {{ $labels.service }} is experiencing failures"
+          
+      # Circuit Breaker Half-Open
+      - alert: CircuitBreakerHalfOpen
+        expr: |
+          circuit_breaker_state == 1
+        for: 3m
+        labels:
+          severity: warning
+          component: circuit_breaker
+        annotations:
+          summary: "Circuit breaker {{ $labels.service }} is HALF-OPEN"
+          description: "Service {{ $labels.service }} is attempting recovery"
+
+  - name: ussrx_rate_limit_alerts
+    interval: 60s
+    rules:
+      # High Rate Limit Hits
+      - alert: HighRateLimitHits
+        expr: |
+          sum(rate(rate_limit_hits_total[5m])) > 100
+        for: 5m
+        labels:
+          severity: info
+          component: rate_limiter
+        annotations:
+          summary: "High rate of rate limit hits"
+          description: "Rate limit hits: {{ $value }}/sec"
+
+  - name: ussrx_system_alerts
+    interval: 30s
+    rules:
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: |
+          (100 - (avg by (instance) (irate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)) > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: "CPU usage: {{ $value }}% (threshold: 80%)"
+          
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: "Memory usage: {{ $value }}% (threshold: 80%)"
+          
+      # Disk Space Low
+      - alert: DiskSpaceLow
+        expr: |
+          (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 20
+        for: 5m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: "Low disk space on {{ $labels.instance }}"
+          description: "Available space: {{ $value }}% (threshold: 20%)"
+
+  - name: ussrx_business_alerts
+    interval: 5m
+    rules:
+      # Signup Drop
+      - alert: SignupDropDetected
+        expr: |
+          (rate(user_signups_total[1h]) /
+           rate(user_signups_total[1h] offset 24h)) < 0.5
+        for: 1h
+        labels:
+          severity: warning
+          component: business
+        annotations:
+          summary: "Significant drop in user signups"
+          description: "Signup rate dropped by {{ $value | humanizePercentage }}"
+          
+      # Message Delivery Issues
+      - alert: LowMessageDeliveryRate
+        expr: |
+          (rate(messages_sent_total[5m])) < 10
+        for: 15m
+        labels:
+          severity: info
+          component: business
+        annotations:
+          summary: "Low message delivery rate"
+          description: "Message rate: {{ $value }}/sec (expected: >10/sec)"
+
+# Русский: Notification channels configuration
+# Настраивается в Alertmanager (не включено в этот файл)
+# Примеры каналов:
+#   - PagerDuty (critical alerts)
+#   - Slack (warning alerts)
+#   - Email (info alerts)
+#   - Telegram (all alerts)
+

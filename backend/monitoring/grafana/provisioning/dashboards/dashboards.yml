@@ -1,0 +1,18 @@
+# ================================================
+# FILE: grafana/provisioning/dashboards/dashboards.yml
+# PURPOSE: Auto-provision dashboards
+# ================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'ussrx-dashboards'
+    orgId: 1
+    folder: 'USSR X'
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      path: /var/lib/grafana/dashboards
+

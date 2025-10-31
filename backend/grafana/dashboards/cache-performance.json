@@ -1,0 +1,147 @@
+{
+  "dashboard": {
+    "title": "USSR X - Cache Performance",
+    "tags": ["ussrx", "cache", "redis", "lru"],
+    "timezone": "browser",
+    "schemaVersion": 16,
+    "version": 1,
+    "refresh": "10s",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Cache Hit Rate %",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "(sum(rate(cache_hits_total[5m])) / (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])))) * 100",
+            "legendFormat": "Total Hit Rate",
+            "refId": "A"
+          },
+          {
+            "expr": "(sum(rate(cache_hits_total{cache_layer=\"local\"}[5m])) / (sum(rate(cache_hits_total{cache_layer=\"local\"}[5m])) + sum(rate(cache_misses_total{cache_layer=\"local\"}[5m])))) * 100",
+            "legendFormat": "Local Cache Hit Rate",
+            "refId": "B"
+          },
+          {
+            "expr": "(sum(rate(cache_hits_total{cache_layer=\"redis\"}[5m])) / (sum(rate(cache_hits_total{cache_layer=\"redis\"}[5m])) + sum(rate(cache_misses_total{cache_layer=\"redis\"}[5m])))) * 100",
+            "legendFormat": "Redis Cache Hit Rate",
+            "refId": "C"
+          }
+        ],
+        "yaxes": [
+          {"format": "percent", "label": "Hit Rate %", "min": 0, "max": 100},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Current Cache Hit Rate",
+        "type": "gauge",
+        "gridPos": {"h": 8, "w": 6, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "(sum(rate(cache_hits_total[5m])) / (sum(rate(cache_hits_total[5m])) + sum(rate(cache_misses_total[5m])))) * 100",
+            "refId": "A"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent",
+            "min": 0,
+            "max": 100,
+            "thresholds": {
+              "mode": "absolute",
+              "steps": [
+                {"value": 0, "color": "red"},
+                {"value": 70, "color": "yellow"},
+                {"value": 85, "color": "green"}
+              ]
+            }
+          }
+        }
+      },
+      {
+        "id": 3,
+        "title": "Target Hit Rate (90%)",
+        "type": "stat",
+        "gridPos": {"h": 8, "w": 6, "x": 18, "y": 0},
+        "targets": [
+          {
+            "expr": "90",
+            "refId": "A"
+          }
+        ],
+        "options": {
+          "textMode": "value",
+          "graphMode": "none",
+          "colorMode": "value"
+        },
+        "fieldConfig": {
+          "defaults": {
+            "unit": "percent"
+          }
+        }
+      },
+      {
+        "id": 4,
+        "title": "Cache Size (Bytes)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "cache_size_bytes{cache_layer=\"local\"}",
+            "legendFormat": "Local Cache Size",
+            "refId": "A"
+          },
+          {
+            "expr": "cache_size_bytes{cache_layer=\"redis\"}",
+            "legendFormat": "Redis Cache Size",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "bytes", "label": "Size"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Cache Operations per Second",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "sum(rate(cache_hits_total[1m])) by (cache_layer)",
+            "legendFormat": "Hits - {{cache_layer}}",
+            "refId": "A"
+          },
+          {
+            "expr": "sum(rate(cache_misses_total[1m])) by (cache_layer)",
+            "legendFormat": "Misses - {{cache_layer}}",
+            "refId": "B"
+          }
+        ],
+        "yaxes": [
+          {"format": "ops", "label": "Operations/sec"},
+          {"format": "short"}
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Cache Hit Rate by Key Prefix",
+        "type": "table",
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "(sum(rate(cache_hits_total[5m])) by (key_prefix) / (sum(rate(cache_hits_total[5m])) by (key_prefix) + sum(rate(cache_misses_total[5m])) by (key_prefix))) * 100",
+            "format": "table",
+            "instant": true,
+            "refId": "A"
+          }
+        ]
+      }
+    ]
+  }
+}
+

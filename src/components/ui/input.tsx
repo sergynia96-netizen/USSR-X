@@ -1,10 +1,12 @@
-import * as React from "react";
+import { forwardRef, InputHTMLAttributes } from 'react';
 
 import { cn } from "./utils";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
-  return (
+// Русский: Input компонент с поддержкой forwardRef для работы с useRef
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  ({ className, type, ...props }, ref) => (
     <input
+      ref={ref}
       type={type}
       data-slot="input"
       className={cn(
@@ -15,7 +17,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       )}
       {...props}
     />
-  );
-}
+  )
+);
 
-export { Input };
+Input.displayName = 'Input';

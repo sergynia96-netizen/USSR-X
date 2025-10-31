@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
+import { SovietButton } from '../components/ui/SovietButton';
+import { SovietInput } from '../components/ui/SovietInput';
 import { Checkbox } from '../components/ui/checkbox';
 
 interface LoginProps {
@@ -107,13 +107,13 @@ export function Login({ onLogin, onSwitchToRegister }: LoginProps) {
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-                  <Input
+                  <SovietInput
                     id="email"
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="tovarisch@ussr-x.com"
-                    className="pl-12 bg-black/50 border-gray-700 focus:border-red-600 h-12"
+                    className="pl-12 h-12"
                     required
                   />
                 </div>
@@ -126,13 +126,13 @@ export function Login({ onLogin, onSwitchToRegister }: LoginProps) {
                 </label>
                 <div className="relative">
                   <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-                  <Input
+                  <SovietInput
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="pl-12 pr-12 bg-black/50 border-gray-700 focus:border-red-600 h-12"
+                    className="pl-12 pr-12 h-12"
                     required
                   />
                   <button
@@ -173,20 +173,18 @@ export function Login({ onLogin, onSwitchToRegister }: LoginProps) {
               )}
 
               {/* Submit Button */}
-              <Button
+              <SovietButton
                 type="submit"
+                variant="primary"
+                size="lg"
+                fullWidth
+                loading={isLoading}
+                icon={isLoading ? <Loader2 className="animate-spin" /> : undefined}
                 disabled={isLoading}
-                className="w-full h-12 bg-red-600 hover:bg-red-700 text-white font-bold neon-pulse"
+                className="w-full"
               >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Вход...
-                  </>
-                ) : (
-                  'ВОЙТИ'
-                )}
-              </Button>
+                {isLoading ? 'ВХОД...' : 'ВОЙТИ'}
+              </SovietButton>
             </form>
 
             {/* Divider */}

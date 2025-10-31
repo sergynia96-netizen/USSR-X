@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { X, Image, Video, Smile, MapPin, BarChart3, Calendar, Globe, Users, Lock, Bold, Italic, Link as LinkIcon, Hash, AtSign, Loader2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './ui/dialog';
 import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Input } from './ui/input';
@@ -138,6 +138,9 @@ export function EnhancedPostCreator({ open, onClose, currentUser, onPost }: Enha
           {/* Header */}
           <DialogHeader className="px-4 py-3 border-b border-gray-800 flex flex-row items-center justify-between bg-red-600">
             <DialogTitle className="text-white font-bold">Создать пост</DialogTitle>
+            <DialogDescription className="sr-only">
+              Форма создания нового поста с возможностью добавления текста, медиа, местоположения и опросов
+            </DialogDescription>
             <button
               onClick={handleClose}
               className="text-white hover:bg-white/10 rounded-full p-1 transition-colors"

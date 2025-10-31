@@ -1,0 +1,146 @@
+# ╔════════════════════════════════════════════════════════════════════════════╗
+# ║              USSR X - REDIS CLUSTER DOCKER COMPOSE                           ║
+# ║              Production-ready Redis cluster для 1M users                    ║
+# ╚════════════════════════════════════════════════════════════════════════════╝
+
+version: '3.8'
+
+services:
+  # ====== REDIS NODE 1 ======
+  redis-node-1:
+    image: redis:7-alpine
+    container_name: ussrx-redis-node-1
+    ports:
+      - "6379:6379"
+    command: >
+      redis-server 
+      --cluster-enabled yes 
+      --cluster-config-file nodes.conf 
+      --cluster-node-timeout 5000 
+      --appendonly yes 
+      --maxmemory 21gb 
+      --maxmemory-policy allkeys-lfu
+      --port 6379
+    volumes:
+      - redis-node-1:/data
+    networks:
+      - redis-cluster
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ====== REDIS NODE 2 ======
+  redis-node-2:
+    image: redis:7-alpine
+    container_name: ussrx-redis-node-2
+    ports:
+      - "6380:6379"
+    command: >
+      redis-server 
+      --cluster-enabled yes 
+      --cluster-config-file nodes.conf 
+      --cluster-node-timeout 5000 
+      --appendonly yes 
+      --maxmemory 21gb 
+      --maxmemory-policy allkeys-lfu
+      --port 6379
+    volumes:
+      - redis-node-2:/data
+    networks:
+      - redis-cluster
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ====== REDIS NODE 3 ======
+  redis-node-3:
+    image: redis:7-alpine
+    container_name: ussrx-redis-node-3
+    ports:
+      - "6381:6379"
+    command: >
+      redis-server 
+      --cluster-enabled yes 
+      --cluster-config-file nodes.conf 
+      --cluster-node-timeout 5000 
+      --appendonly yes 
+      --maxmemory 21gb 
+      --maxmemory-policy allkeys-lfu
+      --port 6379
+    volumes:
+      - redis-node-3:/data
+    networks:
+      - redis-cluster
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ====== REDIS CLUSTER INIT ======
+  redis-init:
+    image: redis:7-alpine
+    container_name: ussrx-redis-init
+    depends_on:
+      redis-node-1:
+        condition: service_healthy
+      redis-node-2:
+        condition: service_healthy
+      redis-node-3:
+        condition: service_healthy
+    networks:
+      - redis-cluster
+    command: >
+      sh -c "
+        echo 'Waiting for Redis nodes to be ready...' &&
+        sleep 10 &&
+        redis-cli --cluster create 
+          redis-node-1:6379 
+          redis-node-2:6379 
+          redis-node-3:6379 
+          --cluster-replicas 0 
+          --cluster-yes &&
+        echo 'Redis cluster initialized successfully!'
+      "
+    restart: "no"
+
+networks:
+  redis-cluster:
+    driver: bridge
+
+volumes:
+  redis-node-1:
+    driver: local
+  redis-node-2:
+    driver: local
+  redis-node-3:
+    driver: local
+
+# ====== USAGE ======
+# 
+# Start cluster:
+#   docker-compose -f docker-compose-redis-cluster.yml up -d
+#
+# Check cluster status:
+#   docker exec -it ussrx-redis-node-1 redis-cli cluster nodes
+#
+# Connect from application:
+#   REDIS_HOST=redis-node-1
+#   REDIS_PORT=6379
+#   (Use Redis Cluster client, not single-node client)
+#
+# Stop cluster:
+#   docker-compose -f docker-compose-redis-cluster.yml down
+#
+# ====== PRODUCTION NOTES ======
+#
+# 1. For production, use Redis Sentinel or external managed Redis (AWS ElastiCache, etc.)
+# 2. Enable persistence: AOF (append-only file) for durability
+# 3. Monitor memory usage and fragmentation
+# 4. Set up alerts for evictions and errors
+# 5. Use Redis Cluster client in application code
+#

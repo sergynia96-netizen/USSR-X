@@ -1,0 +1,62 @@
+# ================================================
+# FILE: alertmanager/alertmanager.yml
+# PURPOSE: Alert routing configuration
+# ================================================
+
+global:
+  resolve_timeout: 5m
+
+route:
+  group_by: ['alertname', 'cluster', 'service']
+  group_wait: 10s
+  group_interval: 10s
+  repeat_interval: 12h
+  receiver: 'default'
+  
+  # Critical alerts routing
+  routes:
+    - match:
+        severity: critical
+      receiver: 'critical'
+      continue: true
+      
+    - match:
+        severity: warning
+      receiver: 'warning'
+      continue: true
+      
+    - match:
+        severity: info
+      receiver: 'info'
+      continue: true
+
+receivers:
+  - name: 'default'
+    # Stub receiver - configure actual receivers below
+
+  - name: 'critical'
+    # PagerDuty integration (configure with your service key)
+    pagerduty_configs:
+      - service_key: 'YOUR_PAGERDUTY_SERVICE_KEY_HERE'
+        description: '{{ .CommonAnnotations.summary }}'
+        severity: 'critical'
+
+  - name: 'warning'
+    # Slack integration (configure with your webhook)
+    slack_configs:
+      - api_url: 'YOUR_SLACK_WEBHOOK_URL_HERE'
+        channel: '#ussrx-warnings'
+        title: 'Warning Alert'
+        text: '{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}'
+        send_resolved: true
+
+  - name: 'info'
+    # Email integration (stub - configure as needed)
+    email_configs:
+      - to: 'alerts@ussrx.com'
+        from: 'monitoring@ussrx.com'
+        smarthost: 'smtp.gmail.com:587'
+        auth_username: 'YOUR_EMAIL@gmail.com'
+        auth_password: 'YOUR_APP_PASSWORD'
+        require_tls: true
+

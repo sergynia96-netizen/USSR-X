@@ -1,0 +1,63 @@
+# USSR X - Global Cursor AI Rules
+
+## Project Vision
+Soviet-themed social network combining nostalgia with cutting-edge technology.
+Artistic design locked (Figma source of truth). Tech stack production-ready.
+
+## Technology Stack
+- Frontend: React 18.3 + TypeScript 5.3 + Tailwind 4.0 + Vite 5.0
+- Backend: Node.js + Express.js + Socket.IO
+- Database: PostgreSQL 15 + Redis 7 + MongoDB 7
+- Storage: MinIO (S3-compatible)
+- DevOps: Docker + Docker Compose + PM2
+
+## Code Standards
+- Language: Russian comments/documentation
+- Style: Airbnb TypeScript + functional components
+- Naming: camelCase (variables), PascalCase (components)
+- Types: 100% TypeScript, no `any`
+- Imports: Absolute paths via `@/` aliases
+
+## Key Principles
+1. **Artistic Design Integrity**: Figma design is locked. NO visual changes.
+2. **Technical Excellence**: Production-ready code. Zero conflicts.
+3. **Performance First**: <1.5s FCP, <500KB bundle, 90+ Lighthouse
+4. **Security & Privacy**: JWT, bcrypt, E2E, input sanitization
+5. **Accessibility**: WCAG 2.1 AA compliance mandatory
+6. **Real-time UX**: WebSocket/Redis for live features
+7. **Scalability**: Horizontal scaling ready (Kubernetes-compatible)
+
+## Architecture Rules
+- Backend: Single entry point (API + WebSocket unified)
+- Frontend: Feature-based component structure
+- State: Zustand with selectors for memoization
+- Routing: React Router v6 with lazy loading
+- API: Universal client with caching/retry logic
+- Testing: Unit + Component + E2E coverage
+
+## Prohibited Actions
+- ❌ Never modify Figma design files
+- ❌ Never create duplicate configuration files
+- ❌ Never mix backend and frontend concerns
+- ❌ Never use `any` type in TypeScript
+- ❌ Never hardcode secrets or sensitive data
+- ❌ Never create broken imports or circular dependencies
+
+## Git Conventions
+- Commits: Conventional Commits format
+- Branches: feature/xxx, fix/xxx, refactor/xxx
+- PRs: Require tests + accessibility checks
+- .env: Never commit, always use .env.example
+
+## Performance Budgets
+- JavaScript bundle: <500KB (gzipped)
+- CSS bundle: <50KB (gzipped)
+- Initial load: <1.5s FCP
+- Lighthouse: 90+ score
+- Test coverage: 80%+
+
+## When in Doubt
+1. Check existing patterns in the codebase
+2. Review Figma design system tokens
+3. Run `npm run test` and `npm run build`
+4. Consult README.md and ARCHITECTURE.md

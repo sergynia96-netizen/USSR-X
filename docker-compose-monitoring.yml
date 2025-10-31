@@ -1,0 +1,228 @@
+# ================================================
+# FILE: docker-compose-monitoring.yml
+# PURPOSE: Production monitoring stack (Prometheus + Grafana + Alertmanager)
+# TARGET: USSR X Backend monitoring для масштабирования до 1B+ users
+# ================================================
+
+version: '3.8'
+
+services:
+  # ============================================
+  # PROMETHEUS - Metrics Collection & Alerting
+  # ============================================
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: ussrx-prometheus
+    restart: unless-stopped
+    
+    # Configuration
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'      # Keep data for 30 days
+      - '--storage.tsdb.retention.size=10GB'     # Max 10GB storage
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'                 # Enable /-/reload endpoint
+      - '--web.enable-admin-api'                 # Enable admin API
+    
+    # Ports
+    ports:
+      - "9090:9090"
+    
+    # Volumes
+    volumes:
+      - ./backend/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./backend/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus_data:/prometheus
+    
+    # Environment
+    environment:
+      - TZ=Europe/Moscow
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9090/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Resources
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+    
+    networks:
+      - monitoring
+
+  # ============================================
+  # GRAFANA - Visualization & Dashboards
+  # ============================================
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: ussrx-grafana
+    restart: unless-stopped
+    
+    # Ports
+    ports:
+      - "3001:3000"  # Grafana on 3001 (backend на 3000)
+    
+    # Volumes
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./backend/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./backend/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    
+    # Environment
+    environment:
+      # Admin credentials
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=ussrx_grafana_admin_2025  # CHANGE IN PRODUCTION
+      
+      # Server settings
+      - GF_SERVER_ROOT_URL=http://localhost:3001
+      - GF_SERVER_DOMAIN=localhost
+      
+      # Auth settings
+      - GF_AUTH_ANONYMOUS_ENABLED=false
+      - GF_AUTH_DISABLE_LOGIN_FORM=false
+      
+      # Datasources provisioning
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+      
+      # Dashboards provisioning
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/api-performance.json
+      
+      # Logging
+      - GF_LOG_LEVEL=info
+      - GF_LOG_MODE=console
+      
+      # Timezone
+      - TZ=Europe/Moscow
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    
+    # Resources
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    
+    # Dependencies
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    
+    networks:
+      - monitoring
+
+  # ============================================
+  # ALERTMANAGER - Alert Routing & Notification
+  # ============================================
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: ussrx-alertmanager
+    restart: unless-stopped
+    
+    # Configuration
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+      - '--web.external-url=http://localhost:9093'
+      - '--cluster.listen-address='  # Disable clustering for single instance
+    
+    # Ports
+    ports:
+      - "9093:9093"
+    
+    # Volumes
+    volumes:
+      - ./backend/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    
+    # Environment
+    environment:
+      - TZ=Europe/Moscow
+    
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:9093/-/healthy"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    
+    # Resources
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+    
+    networks:
+      - monitoring
+
+# ============================================
+# VOLUMES - Persistent Data Storage
+# ============================================
+volumes:
+  prometheus_data:
+    driver: local
+    name: ussrx_prometheus_data
+  
+  grafana_data:
+    driver: local
+    name: ussrx_grafana_data
+  
+  alertmanager_data:
+    driver: local
+    name: ussrx_alertmanager_data
+
+# ============================================
+# NETWORKS
+# ============================================
+networks:
+  monitoring:
+    driver: bridge
+    name: ussrx_monitoring_network
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+# ============================================
+# USAGE:
+# ================================================
+# Start monitoring stack:
+#   docker-compose -f docker-compose-monitoring.yml up -d
+#
+# Stop monitoring stack:
+#   docker-compose -f docker-compose-monitoring.yml down
+#
+# View logs:
+#   docker-compose -f docker-compose-monitoring.yml logs -f
+#
+# Access URLs:
+#   - Prometheus:    http://localhost:9090
+#   - Grafana:       http://localhost:3001 (admin/ussrx_grafana_admin_2025)
+#   - Alertmanager:  http://localhost:9093
+# ================================================
+

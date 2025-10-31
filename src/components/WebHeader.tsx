@@ -1,5 +1,6 @@
 import { Bell, Search } from 'lucide-react';
 import { router, Route } from '../lib/router';
+import { NeonModeToggle } from './ui/NeonModeToggle';
 
 interface WebHeaderProps {
   currentRoute?: Route;
@@ -26,8 +27,11 @@ export function WebHeader({ currentRoute, notificationCount = 3 }: WebHeaderProp
           </h1>
         </div>
 
-        {/* Right - Search & Notifications */}
+        {/* Right - Search, Notifications & Neon Toggle */}
         <div className="flex items-center gap-2">
+          {/* Neon Mode Toggle */}
+          <NeonModeToggle size="sm" showLabel={false} />
+          
           {/* Search Button */}
           <button
             onClick={() => router.navigate('explore')}
@@ -36,6 +40,7 @@ export function WebHeader({ currentRoute, notificationCount = 3 }: WebHeaderProp
                 ? 'bg-red-600/20 text-red-500' 
                 : 'hover:bg-gray-800/50'
             }`}
+            aria-label="Search"
           >
             <Search size={20} />
           </button>
@@ -48,6 +53,7 @@ export function WebHeader({ currentRoute, notificationCount = 3 }: WebHeaderProp
                 ? 'bg-red-600/20 text-red-500' 
                 : 'hover:bg-gray-800/50'
             }`}
+            aria-label="Notifications"
           >
             <Bell size={20} />
             {notificationCount > 0 && (
