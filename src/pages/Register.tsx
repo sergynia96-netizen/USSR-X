@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Mail, Lock, User as UserIcon, Eye, EyeOff, Loader2, Calendar, MapPin, Check } from 'lucide-react';
 import { SovietButton } from '../components/ui/SovietButton';
 import { SovietInput } from '../components/ui/SovietInput';
 import { Checkbox } from '../components/ui/checkbox';
+import { useAuthStore } from '../store/authStore';
+import { router } from '../lib/router';
+import { apiClient } from '../lib/api/auth-client';
 
 interface RegisterProps {
   onRegister: () => void;
@@ -14,8 +17,22 @@ type RegistrationStep = 1 | 2 | 3 | 4;
 export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
   const [step, setStep] = useState<RegistrationStep>(1);
   const [isLoading, setIsLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  
+  const setUser = useAuthStore((state) => state.setUser);
+  const setTokens = useAuthStore((state) => state.setTokens);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  // Редирект если уже авторизован
+  useEffect(() => {
+    if (isAuthenticated) {
+      console.log('✅ [Register] Пользователь уже авторизован, редирект на главную');
+      router.navigate('home');
+    }
+  }, [isAuthenticated]);
 
   // Step 1: Email & Password
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -57,13 +74,37 @@ export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
   };
 
   const handleNextStep = () => {
-    if (step === 1 && password !== confirmPassword) {
-      alert('Пароли не совпадают');
-      return;
-    }
-    if (step === 1 && !agreeTerms) {
-      alert('Необходимо согласиться с условиями');
-      return;
+    if (step === 1) {
+      // Валидация username
+      if (!username || username.trim().length < 3) {
+        alert('Имя пользователя должно быть минимум 3 символа');
+        return;
+      }
+      if (!/^[a-zA-Z0-9]+$/.test(username)) {
+        alert('Имя пользователя может содержать только буквы и цифры');
+        return;
+      }
+      if (username.length > 30) {
+        alert('Имя пользователя не может быть длиннее 30 символов');
+        return;
+      }
+      // Валидация пароля
+      if (password !== confirmPassword) {
+        alert('Пароли не совпадают');
+        return;
+      }
+      if (password.length < 8) {
+        alert('Пароль должен быть минимум 8 символов');
+        return;
+      }
+      if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
+        alert('Пароль должен содержать заглавные, строчные буквы и цифры');
+        return;
+      }
+      if (!agreeTerms) {
+        alert('Необходимо согласиться с условиями');
+        return;
+      }
     }
     if (step === 3 && selectedInterests.length < 3) {
       alert('Выберите минимум 3 интереса');
@@ -77,17 +118,173 @@ export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
     }
   };
 
-  const handleComplete = () => {
+  const handleComplete = async () => {
     setIsLoading(true);
-    setTimeout(() => {
-      onRegister();
-    }, 1500);
+    setApiError(null);
+    
+    try {
+      // Генерируем username если не указан
+      const finalUsername = username.trim() || email.split('@')[0] || `user_${Date.now()}`;
+      const displayNameValue = `${firstName} ${lastName}`.trim() || finalUsername;
+
+      // 💎 КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Проверяем что password существует и является строкой
+      if (!password || typeof password !== 'string' || password.trim().length === 0) {
+        throw new Error('Пароль обязателен для регистрации');
+      }
+
+      // 💎 КРИТИЧЕСКОЕ ИСПРАВЛЕНИЕ: Формируем объект данных для отправки
+      // ГАРАНТИРУЕМ что password - это строка, а не объект с hasPassword
+      const apiData = {
+        username: finalUsername,
+        email: email.trim(),
+        password: String(password), // 💎 ПРИВОДИМ К СТРОКЕ для гарантии
+        displayName: displayNameValue || undefined, // Опциональное поле
+      };
+
+      // 💎 ПРОВЕРКА: Логируем что отправляем (без пароля для безопасности)
+      console.log('🚀 [Register] 1. Данные из формы (react-hook-form):', {
+        username: apiData.username,
+        email: apiData.email,
+        displayName: apiData.displayName,
+        passwordType: typeof apiData.password,
+        passwordLength: apiData.password?.length || 0,
+        passwordIsString: typeof apiData.password === 'string'
+      });
+
+      // 💎 ПРОВЕРКА 2: Логируем полный объект (только в development, без реального пароля)
+      if (process.env.NODE_ENV === 'development') {
+        console.log('🚀 [Register] 2. Отправка в API (apiData):', {
+          ...apiData,
+          password: apiData.password ? `[${apiData.password.length} символов, тип: ${typeof apiData.password}]` : 'ОТСУТСТВУЕТ'
+        });
+      }
+
+      // Используем apiClient вместо fetch
+      const response = await apiClient.post<{
+        success: boolean;
+        user: any;
+        tokens: { accessToken: string; refreshToken: string };
+        message?: string;
+      }>('/api/auth/register', apiData); // 💎 ВАЖНО: Отправляем apiData с реальным password как строкой
+
+      console.log('✅ [Register] 3. Успешный ответ:', response);
+
+      if (!response.success) {
+        throw new Error(response.message || 'Регистрация не удалась');
+      }
+
+      // Сохраняем токены в Zustand store
+      if (response.tokens?.accessToken && response.tokens?.refreshToken) {
+        setTokens(response.tokens.accessToken, response.tokens.refreshToken);
+        console.log('✅ [Register] Токены сохранены в store');
+      }
+
+      // Сохраняем пользователя в Zustand store
+      if (response.user) {
+        const userData = {
+          id: response.user.id,
+          username: response.user.username,
+          email: response.user.email,
+          displayName: response.user.displayName || response.user.username,
+          avatarUrl: response.user.avatarUrl || null,
+          rank: response.user.partyRank || response.user.rank || 'Рядовой',
+          propagandaLevel: response.user.propagandaLevel || 0,
+          achievements: response.user.achievements || [],
+          stats: {
+            posts: 0,
+            following: 0,
+            followers: 0
+          }
+        };
+        // 💎 КРИТИЧНО: Сначала устанавливаем пользователя, потом токены
+        // Это гарантирует, что isAuthenticated установится правильно
+        setUser(userData);
+        console.log('✅ [Register] Пользователь сохранен в store:', userData);
+      }
+
+      // Вызываем callback для обновления состояния (если есть)
+      if (onRegister) {
+        onRegister();
+      }
+      
+      // 💎 НАДЕЖНЫЙ РЕДИРЕКТ: Используем window.location.href как fallback
+      // Это гарантирует навигацию даже если router.navigate не сработает
+      console.log('🧭 [Register] Редирект на главную страницу...');
+      setTimeout(() => {
+        // Пробуем router.navigate
+        router.navigate('home');
+        // Fallback: принудительный редирект через window.location
+        setTimeout(() => {
+          if (window.location.pathname !== '/home') {
+            console.log('🔄 [Register] Fallback: принудительный редирект через window.location');
+            window.location.href = '/home';
+          }
+        }, 200);
+      }, 100);
+      
+    } catch (error: any) {
+      // 💎 УЛУЧШЕННАЯ ОБРАБОТКА ОШИБОК: Детальное логирование с безопасными проверками
+      console.error('❌ [Register] Ошибка регистрации:');
+      
+      // Безопасное логирование свойств ошибки
+      if (error && typeof error === 'object') {
+        if (error.message) {
+          console.error(`   [Error] Сообщение: ${error.message}`);
+        }
+        if (error.status !== undefined) {
+          console.error(`   [Error] Статус: ${error.status}`);
+        }
+        if (error.details) {
+          console.error(`   [Error] Детали:`, error.details);
+        }
+        if (error.stack && typeof error.stack === 'string') {
+          console.error(`   [Error] Stack:`, error.stack);
+        }
+      } else {
+        console.error(`   [Error] Неизвестный формат ошибки:`, error);
+      }
+      
+      // Извлекаем сообщение об ошибке с приоритетом
+      let errorMessage = 'Ошибка при регистрации. Попробуйте еще раз.';
+      
+      // Приоритет 1: error.message (от apiClient)
+      if (error?.message && typeof error.message === 'string') {
+        errorMessage = error.message;
+      }
+      // Приоритет 2: error.details.message (от сервера)
+      else if (error?.details?.message && typeof error.details.message === 'string') {
+        errorMessage = error.details.message;
+      }
+      // Приоритет 3: error.details.error (альтернативный формат)
+      else if (error?.details?.error && typeof error.details.error === 'string') {
+        errorMessage = error.details.error;
+      }
+      // Приоритет 4: error.details.details[0] (валидация)
+      else if (error?.details?.details && Array.isArray(error.details.details) && error.details.details.length > 0) {
+        const firstError = error.details.details[0];
+        errorMessage = typeof firstError === 'string' ? firstError : (firstError.message || errorMessage);
+      }
+      
+      // Если есть детали валидации, добавляем их к сообщению
+      if (error?.details?.details && Array.isArray(error.details.details) && error.details.details.length > 1) {
+        const validationErrors = error.details.details
+          .map((err: any) => typeof err === 'string' ? err : err.message)
+          .filter(Boolean)
+          .join(', ');
+        if (validationErrors) {
+          errorMessage = `${errorMessage}\n\nДетали: ${validationErrors}`;
+        }
+      }
+      
+      setApiError(errorMessage);
+      setIsLoading(false);
+    }
   };
 
   const renderStep = () => {
     switch (step) {
       case 1:
-        return <Step1 {...{ email, setEmail, password, setPassword, confirmPassword, setConfirmPassword, showPassword, setShowPassword, agreeTerms, setAgreeTerms }} />;
+        return <Step1 {...{ username, setUsername, email, setEmail, password, setPassword, confirmPassword, setConfirmPassword, showPassword, setShowPassword, agreeTerms, setAgreeTerms }} />;
       case 2:
         return <Step2 {...{ firstName, setFirstName, lastName, setLastName, patronymic, setPatronymic, birthDate, setBirthDate, gender, setGender, location, setLocation }} />;
       case 3:
@@ -145,6 +342,13 @@ export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
 
         {/* Form Card */}
         <div className="glassmorphic rounded-2xl p-8 border border-red-900/30">
+          {/* Отображение ошибок API */}
+          {apiError && (
+            <div className="mb-6 p-4 bg-red-900/30 border border-red-600/50 rounded-lg">
+              <p className="text-red-400 text-sm font-medium">{apiError}</p>
+            </div>
+          )}
+          
           {renderStep()}
 
           {/* Navigation Buttons */}
@@ -192,8 +396,8 @@ export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
   );
 }
 
-// Step 1: Email & Password
-function Step1({ email, setEmail, password, setPassword, confirmPassword, setConfirmPassword, showPassword, setShowPassword, agreeTerms, setAgreeTerms }: any) {
+// Step 1: Username, Email & Password
+function Step1({ username, setUsername, email, setEmail, password, setPassword, confirmPassword, setConfirmPassword, showPassword, setShowPassword, agreeTerms, setAgreeTerms }: any) {
   const getPasswordStrength = (pwd: string) => {
     if (pwd.length === 0) return { strength: 0, label: '', color: '' };
     if (pwd.length < 6) return { strength: 25, label: 'Слабый', color: 'bg-red-600' };
@@ -209,6 +413,28 @@ function Step1({ email, setEmail, password, setPassword, confirmPassword, setCon
       <div>
         <h2 className="text-2xl font-bold mb-2">Шаг 1: Учетные данные</h2>
         <p className="text-gray-400">Создайте свой аккаунт USSR X</p>
+      </div>
+
+      {/* Username */}
+      <div>
+        <label htmlFor="username" className="block text-sm mb-2 text-gray-300">
+          Имя пользователя
+        </label>
+        <div className="relative">
+          <UserIcon className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+          <SovietInput
+            id="username"
+            type="text"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="comrade_ivan"
+            className="pl-12 h-12"
+            required
+            minLength={3}
+            maxLength={30}
+          />
+        </div>
+        <p className="text-xs text-gray-500 mt-1">Минимум 3 символа, только буквы и цифры</p>
       </div>
 
       {/* Email */}

@@ -7,6 +7,7 @@ import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
+import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import { v4 as uuidv4 } from 'uuid';
 import { authenticateJWT } from './auth.js';
@@ -59,17 +60,26 @@ export function setupRequestPipeline(app) {
     crossOriginEmbedderPolicy: false, // Allow embedding
   }));
 
-  // 3. CORS
+  // 3. CORS (обновленные настройки)
   app.use(cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Request-ID', 'x-user-id'],
-    exposedHeaders: ['X-Request-ID', 'X-RateLimit-Remaining', 'X-RateLimit-Limit'],
-    maxAge: 86400, // 24 hours
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  }));
+  
+  // Дополнительные CORS headers для предварительных запросов (OPTIONS)
+  app.options('*', cors({
+    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
   }));
 
-  // 4. Compression
+  // 4. Cookie Parser (для httpOnly cookies)
+  app.use(cookieParser());
+
+  // 5. Compression
   app.use(compression({
     level: 6, // Balance speed vs compression
     threshold: 1024, // Only compress >1KB
@@ -83,7 +93,7 @@ export function setupRequestPipeline(app) {
     },
   }));
 
-  // 5. Request logging (Morgan) - Enhanced with Request ID
+  // 6. Request logging (Morgan) - Enhanced with Request ID
   morgan.token('id', (req) => req.id || '-');
   app.use(morgan(
     ':id :method :url :status :res[content-length] - :response-time ms',
@@ -96,7 +106,7 @@ export function setupRequestPipeline(app) {
     }
   ));
 
-  // 6. Body parsing
+  // 7. Body parsing
   app.use(express.json({ 
     limit: '10mb',
     verify: (req, res, buf) => {
@@ -109,16 +119,16 @@ export function setupRequestPipeline(app) {
     extended: true 
   }));
 
-  // 7. Rate limiting (Redis-based) - before routes
+  // 8. Rate limiting (Redis-based) - before routes
   app.use('/api/', redisRateLimitMiddleware());
 
-  // 8. JWT Authentication (optional - only for protected routes)
+  // 9. JWT Authentication (optional - only for protected routes)
   app.use('/api/', authenticateJWT);
 
-  // 9. Request validation (schema validation)
+  // 10. Request validation (schema validation)
   app.use('/api/', validateRequestSchema);
 
-  // 10. Response formatting - for all routes
+  // 11. Response formatting - for all routes
   app.use(formatResponse);
 
   // Error handler (MUST BE LAST)

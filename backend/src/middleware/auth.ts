@@ -64,7 +64,7 @@ export async function authenticateJWT(
     }
 
     // Verify JWT token
-    const decoded = jwt.verify(token, config.JWT_SECRET) as {
+    const decoded = jwt.verify(token, config.security.jwtSecret) as {
       userId: string;
       username?: string;
       email?: string;

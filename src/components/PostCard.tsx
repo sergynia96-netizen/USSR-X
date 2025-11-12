@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Heart, MessageCircle, Repeat2, Share, MoreHorizontal, Trash2, Eye } from 'lucide-react';
 import { Post, User } from '../types';
 import { linkifyText } from '../lib/hashtags';
+import { router } from '../lib/router';
 
 interface PostCardProps {
   post: Post;
@@ -48,8 +49,17 @@ export function PostCard({
 
   const isOwnPost = post.userId === currentUserId;
 
+  // 💎 Промпт 5.10: Навигация на страницу поста
+  const navigateToPost = () => {
+    router.navigate('postDetail', { id: post.id });
+  };
+
   return (
-    <article className="post-card animate-fade-in retro-effect">
+    <article 
+      className="post-card animate-fade-in retro-effect cursor-pointer hover:bg-gray-900/30 transition-colors" 
+      data-post-id={post.id}
+      onClick={navigateToPost}
+    >
       <div className="flex gap-3">
         {/* Avatar */}
         <div className="relative flex-shrink-0">
@@ -124,19 +134,25 @@ export function PostCard({
             </div>
           )}
 
-          {/* Media */}
+          {/* 💎 Промпт 9.8: ОБНОВЛЕННЫЙ РЕНДЕРИНГ МЕДИА */}
           {post.mediaUrls && post.mediaUrls.length > 0 && (
-            <div className="mb-3 rounded-2xl overflow-hidden border border-gray-700">
-              <img
-                src={post.mediaUrls[0]}
-                alt="Post media"
-                className="w-full object-cover max-h-[512px]"
-              />
+            <div className={`mb-3 grid gap-1 rounded-lg border border-gray-700 overflow-hidden ${
+              post.mediaUrls.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
+            }`}>
+              {post.mediaUrls.map((url, index) => (
+                <img
+                  key={url}
+                  src={url}
+                  alt={`Post media ${index + 1}`}
+                  className="w-full h-48 object-cover"
+                  // (TODO: Добавить Lightbox/Modal onClick)
+                />
+              ))}
             </div>
           )}
 
           {/* Actions */}
-          <div className="flex items-center justify-between max-w-md -ml-2 mt-3">
+          <div className="flex items-center justify-between max-w-md -ml-2 mt-3" onClick={(e) => e.stopPropagation()}>
             <ActionButton
               icon={<MessageCircle size={18} />}
               count={post.commentsCount}

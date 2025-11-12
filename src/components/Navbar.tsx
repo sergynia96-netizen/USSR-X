@@ -1,6 +1,15 @@
-import { Home, Search, Bell, Mail, User, Bookmark, MoreHorizontal, Users, TrendingUp, Music, Video, ShoppingBag, Crown, Menu, Trophy, Award } from 'lucide-react';
+import { Home, Search, Bell, Mail, User, MoreHorizontal, Users, TrendingUp, Music, Video, ShoppingBag, Crown, Menu, Trophy, Award, Settings } from 'lucide-react';
 import { router, Route } from '../lib/router';
+import { useState } from 'react';
+import { Input } from './ui/input';
+import { useStore } from '../hooks/useStore';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from './ui/sheet';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from './ui/dropdown-menu';
 
 interface NavbarProps {
   currentUser: {
@@ -12,9 +21,23 @@ interface NavbarProps {
   currentRoute?: Route;
   mobileMenuOpen?: boolean;
   onMobileMenuChange?: (open: boolean) => void;
+  onPostClick?: () => void;
 }
 
-export function Navbar({ currentUser, currentRoute = 'home', mobileMenuOpen = false, onMobileMenuChange }: NavbarProps) {
+export function Navbar({ currentUser, currentRoute = 'home', mobileMenuOpen = false, onMobileMenuChange, onPostClick }: NavbarProps) {
+  const { runSearch } = useStore();
+  const [localQuery, setLocalQuery] = useState('');
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (localQuery.trim()) {
+      // 1. 💎 Вызываем Action (Промпт 10.8)
+      runSearch(localQuery);
+      // 2. 💎 Редирект на SearchPage (Промпт 10.9)
+      router.navigate('search');
+    }
+  };
+
   return (
     <>
       {/* Mobile Navigation Sheet */}
@@ -64,7 +87,6 @@ export function Navbar({ currentUser, currentRoute = 'home', mobileMenuOpen = fa
               <MobileNavItem
                 icon={<Mail size={24} />}
                 label="Messages"
-                badge={5}
                 active={currentRoute === 'messages'}
                 onClick={() => {
                   router.navigate('messages');
@@ -176,8 +198,15 @@ export function Navbar({ currentUser, currentRoute = 'home', mobileMenuOpen = fa
             </div>
             
             <div className="p-4 border-t border-gray-800">
-              <button className="btn-primary w-full py-3">
-                Post
+              <button 
+                className="btn-primary w-full py-3 flex items-center justify-center gap-2"
+                onClick={() => {
+                  onMobileMenuChange?.(false);
+                  onPostClick?.();
+                }}
+              >
+                <span className="text-xl hammer-sickle">☭</span>
+                <span>Post</span>
               </button>
             </div>
           </div>
@@ -212,10 +241,22 @@ export function Navbar({ currentUser, currentRoute = 'home', mobileMenuOpen = fa
               active={currentRoute === 'explore'}
               onClick={() => router.navigate('explore')}
             />
+            
+            {/* 💎 Промпт 10.10: ФОРМА ПОИСКА */}
+            <form onSubmit={handleSearch} className="mx-3 mb-2">
+              <div className="relative">
+                <Input
+                  placeholder="Поиск..."
+                  value={localQuery}
+                  onChange={(e) => setLocalQuery(e.target.value)}
+                  className="pl-10 bg-gray-900 border-gray-700 text-white"
+                />
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" size={18} />
+              </div>
+            </form>
             <NavButton
               icon={<Mail size={26} />}
               label="Messages"
-              badge={5}
               active={currentRoute === 'messages'}
               onClick={() => router.navigate('messages')}
             />
@@ -259,20 +300,21 @@ export function Navbar({ currentUser, currentRoute = 'home', mobileMenuOpen = fa
               active={currentRoute === 'profile'}
               onClick={() => router.navigate('profile')}
             />
-            <NavButton
-              icon={<MoreHorizontal size={26} />}
-              label="More"
-              onClick={() => router.navigate('settings')}
-            />
+            <MoreDropdownMenu currentRoute={currentRoute} />
 
             {/* Post Button */}
-            <button className="btn-primary mt-4 mx-3 py-3 hidden xl:block">
-              Post
+            <button 
+              className="btn-primary mt-4 mx-3 py-3 hidden xl:flex items-center justify-center gap-2"
+              onClick={onPostClick}
+            >
+              <span className="text-xl hammer-sickle">☭</span>
+              <span>Post</span>
             </button>
-            <button className="btn-primary mt-4 mx-3 w-12 h-12 flex items-center justify-center xl:hidden">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                <path d="M23 3c-6.62-.1-10.38 2.421-13.05 6.03C7.29 12.61 6 17.331 6 22h2c0-1.007.07-2.012.19-3H12c4.1 0 7.48-3.082 7.94-7.054C22.79 10.147 23.17 6.359 23 3zm-7 8h-1.5v2H16c.63-.016 1.2-.08 1.72-.188C16.95 15.24 14.68 17 12 17H8.55c.57-2.512 1.57-4.851 3-6.78 2.16-2.912 5.29-4.911 9.45-5.187C20.95 8.079 19.9 11 16 11zM4 9V6H1V4h3V1h2v3h3v2H6v3H4z"></path>
-              </svg>
+            <button 
+              className="btn-primary mt-4 mx-3 w-12 h-12 flex items-center justify-center xl:hidden"
+              onClick={onPostClick}
+            >
+              <span className="text-xl hammer-sickle">☭</span>
             </button>
           </div>
 
@@ -322,7 +364,6 @@ export function Navbar({ currentUser, currentRoute = 'home', mobileMenuOpen = fa
           />
           <MobileNavButton
             icon={<Bell size={22} />}
-            badge={3}
             active={currentRoute === 'notifications'}
             onClick={() => router.navigate('notifications')}
           />
@@ -422,5 +463,67 @@ function MobileNavItem({
       </div>
       <span className={active ? 'font-bold' : ''}>{label}</span>
     </div>
+  );
+}
+
+function MoreDropdownMenu({ currentRoute }: { currentRoute: Route }) {
+  const menuItems = [
+    {
+      icon: <Settings size={20} />,
+      label: 'Settings',
+      route: 'settings' as Route,
+    },
+    {
+      icon: <Trophy size={20} />,
+      label: 'Leaderboard',
+      route: 'leaderboard' as Route,
+    },
+    {
+      icon: <Award size={20} />,
+      label: 'Achievements',
+      route: 'achievements' as Route,
+    },
+    {
+      icon: <TrendingUp size={20} />,
+      label: 'Analytics',
+      route: 'analytics' as Route,
+    },
+  ];
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className="sidebar-item mx-2 cursor-pointer w-full text-left">
+          <div className="relative">
+            <MoreHorizontal size={26} />
+          </div>
+          <span className={`hidden xl:inline ${currentRoute === 'settings' || currentRoute === 'leaderboard' || currentRoute === 'achievements' || currentRoute === 'analytics' ? 'sidebar-item-active' : ''}`}>
+            More
+          </span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        className="w-56 bg-black border-gray-800 text-white"
+        sideOffset={5}
+      >
+        {menuItems.map((item) => (
+          <DropdownMenuItem
+            key={item.route}
+            onClick={() => router.navigate(item.route)}
+            className={`flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors ${
+              currentRoute === item.route
+                ? 'bg-red-600/20 text-red-500'
+                : 'text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <span className={currentRoute === item.route ? 'text-red-500' : 'text-gray-400'}>
+              {item.icon}
+            </span>
+            <span>{item.label}</span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

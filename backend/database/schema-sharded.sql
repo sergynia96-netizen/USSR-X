@@ -19,13 +19,13 @@ CREATE TABLE IF NOT EXISTS users_shard_0 (
   
   -- USSR theme fields
   party_rank VARCHAR(50) DEFAULT 'Рядовой',
-  party_number VARCHAR(20),
+  party_number VARCHAR(50),
   points INTEGER DEFAULT 0,
   level INTEGER DEFAULT 1,
   badges TEXT[], -- Array of badge IDs
   
   -- Subscription tier
-  tier VARCHAR(20) DEFAULT 'free', -- 'free', 'premium', 'enterprise'
+  tier VARCHAR(50) DEFAULT 'free', -- 'free', 'premium', 'enterprise'
   subscription_expires_at TIMESTAMP,
   
   -- Status
@@ -46,6 +46,49 @@ CREATE TABLE IF NOT EXISTS users_shard_0 (
 CREATE TABLE IF NOT EXISTS users_shard_1 (LIKE users_shard_0 INCLUDING ALL);
 CREATE TABLE IF NOT EXISTS users_shard_2 (LIKE users_shard_0 INCLUDING ALL);
 CREATE TABLE IF NOT EXISTS users_shard_3 (LIKE users_shard_0 INCLUDING ALL);
+
+-- 💎 ОБРАТНАЯ СОВМЕСТИМОСТЬ: Таблица users без шардинга (для auth.js)
+-- Используется в backend/src/services/auth.js строка 90
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  username VARCHAR(50) UNIQUE NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  display_name VARCHAR(100),
+  avatar_url TEXT,
+  cover_url TEXT,
+  bio TEXT,
+  
+  -- USSR theme fields
+  party_rank VARCHAR(50) DEFAULT 'Рядовой',
+  party_number VARCHAR(50),
+  points INTEGER DEFAULT 0,
+  level INTEGER DEFAULT 1,
+  badges TEXT[],
+  
+  -- Subscription tier
+  tier VARCHAR(50) DEFAULT 'free',
+  subscription_expires_at TIMESTAMP,
+  
+  -- Status
+  is_verified BOOLEAN DEFAULT FALSE,
+  is_online BOOLEAN DEFAULT FALSE,
+  last_seen TIMESTAMP,
+  
+  -- Timestamps
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  
+  -- Indexes
+  CONSTRAINT users_username_key UNIQUE (username),
+  CONSTRAINT users_email_key UNIQUE (email)
+);
+
+-- Indexes for users table
+CREATE INDEX IF NOT EXISTS idx_users_created_at ON users(created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_users_tier ON users(tier);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_username ON users(username);
 
 -- Indexes for performance
 CREATE INDEX IF NOT EXISTS idx_users_shard_0_created_at ON users_shard_0(created_at DESC);
@@ -127,6 +170,87 @@ CREATE INDEX IF NOT EXISTS idx_comments_shard_2_post_id ON comments_shard_2(post
 CREATE INDEX IF NOT EXISTS idx_comments_shard_3_post_id ON comments_shard_3(post_id);
 
 -- ============================================
+-- LIKES TABLE (Sharded by post_id)
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS likes_shard_0 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_0_post_id ON likes_shard_0(post_id);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_0_user_id ON likes_shard_0(user_id);
+
+CREATE TABLE IF NOT EXISTS likes_shard_1 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_1_post_id ON likes_shard_1(post_id);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_1_user_id ON likes_shard_1(user_id);
+
+CREATE TABLE IF NOT EXISTS likes_shard_2 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_2_post_id ON likes_shard_2(post_id);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_2_user_id ON likes_shard_2(user_id);
+
+CREATE TABLE IF NOT EXISTS likes_shard_3 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_3_post_id ON likes_shard_3(post_id);
+CREATE INDEX IF NOT EXISTS idx_likes_shard_3_user_id ON likes_shard_3(user_id);
+
+-- ============================================
+-- RETWEETS TABLE (Sharded by post_id)
+-- 💎 Отсутствовала в v2.0.0
+-- ============================================
+
+CREATE TABLE IF NOT EXISTS retweets_shard_0 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_0_post_id ON retweets_shard_0(post_id);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_0_user_id ON retweets_shard_0(user_id);
+
+CREATE TABLE IF NOT EXISTS retweets_shard_1 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_1_post_id ON retweets_shard_1(post_id);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_1_user_id ON retweets_shard_1(user_id);
+
+CREATE TABLE IF NOT EXISTS retweets_shard_2 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_2_post_id ON retweets_shard_2(post_id);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_2_user_id ON retweets_shard_2(user_id);
+
+CREATE TABLE IF NOT EXISTS retweets_shard_3 (
+  user_id UUID NOT NULL,
+  post_id UUID NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+  PRIMARY KEY (user_id, post_id)
+);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_3_post_id ON retweets_shard_3(post_id);
+CREATE INDEX IF NOT EXISTS idx_retweets_shard_3_user_id ON retweets_shard_3(user_id);
+
+-- ============================================
 -- MESSAGES TABLE (Sharded by sender_id)
 -- ============================================
 
@@ -154,23 +278,54 @@ CREATE INDEX IF NOT EXISTS idx_messages_shard_3_chat_id ON messages_shard_3(chat
 -- NON-SHARDED TABLES (Global data)
 -- ============================================
 
--- Communities (не требует sharding, относительно мало записей)
-CREATE TABLE IF NOT EXISTS communities (
+-- ================================================================
+-- COMMUNITIES (Global, not sharded)
+-- ================================================================
+
+DROP TABLE IF EXISTS communities CASCADE;
+
+CREATE TABLE communities (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(100) NOT NULL,
+  slug VARCHAR(100) UNIQUE NOT NULL,
   description TEXT,
   avatar_url TEXT,
   cover_url TEXT,
-  type VARCHAR(20) CHECK (type IN ('public', 'private', 'closed')),
-  category VARCHAR(50),
+  community_type VARCHAR(20) NOT NULL DEFAULT 'public' CHECK (community_type IN ('public', 'private', 'closed')),
+  community_category VARCHAR(50) DEFAULT 'general',
   creator_id UUID NOT NULL,
   members_count INTEGER DEFAULT 0,
   posts_count INTEGER DEFAULT 0,
-  created_at TIMESTAMP DEFAULT NOW()
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_communities_category ON communities(category);
-CREATE INDEX IF NOT EXISTS idx_communities_type ON communities(type);
+-- Indexes for communities
+CREATE INDEX IF NOT EXISTS idx_communities_slug ON communities(slug);
+CREATE INDEX IF NOT EXISTS idx_communities_creator_id ON communities(creator_id);
+CREATE INDEX IF NOT EXISTS idx_communities_community_category ON communities(community_category);
+CREATE INDEX IF NOT EXISTS idx_communities_community_type ON communities(community_type);
+CREATE INDEX IF NOT EXISTS idx_communities_created_at ON communities(created_at DESC);
+
+-- Trigger for updated_at
+CREATE OR REPLACE FUNCTION update_communities_updated_at()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = NOW();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS communities_updated_at_trigger ON communities;
+CREATE TRIGGER communities_updated_at_trigger
+  BEFORE UPDATE ON communities
+  FOR EACH ROW
+  EXECUTE FUNCTION update_communities_updated_at();
+
+COMMENT ON TABLE communities IS 'Global communities table (not sharded)';
+COMMENT ON COLUMN communities.community_type IS 'Type: public, private, or closed';
+COMMENT ON COLUMN communities.community_category IS 'Category: general, gaming, tech, etc.';
+COMMENT ON COLUMN communities.slug IS 'SEO-friendly URL slug';
 
 -- User Badges (sharded по user_id)
 CREATE TABLE IF NOT EXISTS user_badges_shard_0 (

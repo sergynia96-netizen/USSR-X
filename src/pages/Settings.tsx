@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { User, Bell, Lock, Palette, Zap, Database, Shield } from 'lucide-react';
+import { User, Bell, Lock, Palette, Shield, Zap, LogOut } from 'lucide-react';
 import type { User as UserType } from '../types';
+import { useStore } from '../hooks/useStore';
+import { useAuthStore } from '../store/authStore';
+import { router } from '../lib/router';
 
 interface SettingsProps {
   currentUser: UserType;
@@ -232,7 +235,7 @@ function PrivacySettings() {
 }
 
 function AppearanceSettings() {
-  const [neonMode, setNeonMode] = useState(true);
+  const { neonMode, toggleNeonMode } = useStore();
 
   return (
     <div className="space-y-6">
@@ -255,7 +258,7 @@ function AppearanceSettings() {
         <div className="border-t border-gray-800 pt-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <Zap className={`w-6 h-6 transition-all ${neonMode ? 'text-red-500 neon-icon' : 'text-gray-500'}`} />
+              <span className={`text-2xl transition-all hammer-sickle ${neonMode ? 'text-red-500 neon-icon' : 'text-gray-500'}`}>☭</span>
               <div>
                 <h3 className="font-bold">Неоновый режим</h3>
                 <p className="text-sm text-gray-500">Включить все неоновые эффекты</p>
@@ -265,7 +268,7 @@ function AppearanceSettings() {
               <input
                 type="checkbox"
                 checked={neonMode}
-                onChange={(e) => setNeonMode(e.target.checked)}
+                onChange={() => toggleNeonMode()}
                 className="sr-only peer"
               />
               <div className={`w-full h-full rounded-full transition-all cursor-pointer ${
@@ -354,7 +357,50 @@ function AdvancedSettings() {
           </div>
         </div>
       </div>
+
+      <div className="bg-gray-900 rounded-2xl border border-gray-800 p-6 mt-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 flex-1">
+            <LogOut className="text-gray-400 flex-shrink-0" size={20} />
+            <div className="flex-1">
+              <h3 className="font-bold mb-1 text-white">Выйти из аккаунта</h3>
+              <p className="text-sm text-gray-500">
+                Завершить текущую сессию
+              </p>
+            </div>
+          </div>
+          <div className="flex-shrink-0">
+            <LogoutButton />
+          </div>
+        </div>
+      </div>
     </div>
+  );
+}
+
+function LogoutButton() {
+  const logout = useAuthStore((state) => state.logout);
+
+  const handleLogout = () => {
+    if (confirm('Вы уверены, что хотите выйти из аккаунта?')) {
+      // logout() уже выполняет полную очистку:
+      // - Очищает Zustand состояние
+      // - Удаляет localStorage
+      // - Отключает WebSocket
+      // - Перенаправляет на landing
+      // НЕ нужен window.location.reload() - это нарушает SPA навигацию
+      logout();
+    }
+  };
+
+  return (
+    <button
+      onClick={handleLogout}
+      className="px-5 py-2.5 bg-gray-800 hover:bg-gray-700 border border-gray-700 rounded-full font-semibold text-sm transition-colors flex items-center gap-2 text-white whitespace-nowrap"
+    >
+      <LogOut size={16} />
+      <span>Выйти</span>
+    </button>
   );
 }
 

@@ -1,0 +1,144 @@
+/**
+ * USSR X Soviet Cyberpunk Theme
+ * 
+ * Красно-золотая цветовая схема + Neon эффекты
+ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+:root {
+  /* Советские цвета */
+  --soviet-red: #DC2626;
+  --soviet-gold: #FFD700;
+  --soviet-black: #000000;
+  --soviet-white: #FFFFFF;
+
+  /* Neon */
+  --neon-red: #FF0066;
+  --neon-blue: #00FFFF;
+  --neon-green: #00FF00;
+
+  /* Glassmorphism */
+  --glass-bg: rgba(0, 0, 0, 0.6);
+  --glass-border: rgba(220, 38, 38, 0.3);
+}
+
+/* Темный фон по умолчанию */
+body {
+  background: linear-gradient(135deg, #000000 0%, #1a0000 50%, #000000 100%);
+  background-attachment: fixed;
+  color: var(--soviet-white);
+  font-family: 'Inter', sans-serif;
+}
+
+/* Советская сетка background */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-image:
+    linear-gradient(rgba(220, 38, 38, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(220, 38, 38, 0.1) 1px, transparent 1px);
+  background-size: 50px 50px;
+  pointer-events: none;
+  z-index: -1;
+}
+
+/* Neon текст класс */
+.neon-text {
+  text-shadow:
+    0 0 5px var(--neon-red),
+    0 0 10px var(--neon-red),
+    0 0 20px var(--neon-red),
+    0 0 40px var(--neon-red);
+  animation: neon-pulse 2s ease-in-out infinite;
+}
+
+@keyframes neon-pulse {
+  0%, 100% {
+    text-shadow:
+      0 0 5px var(--neon-red),
+      0 0 10px var(--neon-red),
+      0 0 20px var(--neon-red);
+    filter: brightness(1);
+  }
+  50% {
+    text-shadow:
+      0 0 10px var(--neon-red),
+      0 0 20px var(--neon-red),
+      0 0 40px var(--neon-red);
+    filter: brightness(1.3);
+  }
+}
+
+/* Glassmorphism карточка */
+.glass-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(12px);
+  border-radius: 8px;
+}
+
+/* Советская кнопка */
+.soviet-button {
+  background: linear-gradient(135deg, var(--soviet-red) 0%, #7F1D1D 100%);
+  border: 2px solid var(--soviet-gold);
+  color: var(--soviet-gold);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all 0.3s ease;
+  box-shadow: 0 0 10px rgba(220, 38, 38, 0.5);
+}
+
+.soviet-button:hover {
+  box-shadow:
+    0 0 20px rgba(220, 38, 38, 0.8),
+    0 0 40px rgba(255, 215, 0, 0.4);
+  transform: translateY(-2px);
+}
+
+/* Серп и молот символ */
+.hammer-sickle {
+  animation: hammer-sickle 3s ease-in-out infinite;
+  display: inline-block;
+}
+
+@keyframes hammer-sickle {
+  0%, 100% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-10deg) scale(1.1);
+  }
+  50% {
+    transform: rotate(10deg) scale(1);
+  }
+  75% {
+    transform: rotate(-5deg) scale(1.05);
+  }
+}
+
+/* Scrollbar стилизация */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--soviet-black);
+  border: 1px solid var(--glass-border);
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(135deg, var(--soviet-red), var(--soviet-gold));
+  border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(135deg, #B91C1C, #FFC107);
+}
+

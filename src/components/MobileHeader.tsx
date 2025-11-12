@@ -7,7 +7,7 @@ interface MobileHeaderProps {
   notificationCount?: number;
 }
 
-export function MobileHeader({ onMenuClick, currentRoute, notificationCount = 3 }: MobileHeaderProps) {
+export function MobileHeader({ onMenuClick, currentRoute, notificationCount = 0 }: MobileHeaderProps) {
   return (
     <div className="fixed top-0 left-0 right-0 z-30 sm:hidden bg-black/95 backdrop-blur-xl border-b border-gray-800">
       <div className="flex items-center justify-between px-4 h-14">

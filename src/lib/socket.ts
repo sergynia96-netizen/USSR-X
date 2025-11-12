@@ -1,21 +1,45 @@
-// Русский: Сервис управления WebSocket подключением через Socket.IO
+// ╔════════════════════════════════════════════════════════════════════════════╗
+// ║              WebSocket Service with JWT Authentication                      ║
+// ║              Сервис управления WebSocket подключением через Socket.IO     ║
+// ╚════════════════════════════════════════════════════════════════════════════╝
+
 import { io, Socket } from 'socket.io-client';
+import { useAuthStore } from '@/store/authStore';
 
 const BACKEND_URL = import.meta.env.VITE_WEBSOCKET_URL || 'http://localhost:3000';
 
 let socket: Socket | null = null;
+let currentToken: string | null = null;
 
-// Русский: Инициализация Socket.IO подключения
-export function initializeSocket(userId: string): Socket {
-  if (socket?.connected) {
-    console.log('✅ Socket already connected, reusing existing connection');
+// Русский: Инициализация Socket.IO подключения с JWT токеном
+export function initializeSocket(userId: string, accessToken?: string | null): Socket {
+  // Получаем актуальный токен из store, если не передан явно
+  const token = accessToken ?? useAuthStore.getState().accessToken;
+  
+  // Если токен изменился или сокет не подключен - переподключаемся
+  const shouldReconnect = !socket?.connected || currentToken !== token;
+  
+  if (socket?.connected && !shouldReconnect) {
+    console.log('✅ Socket already connected with same token, reusing existing connection');
     return socket;
   }
 
+  // Если есть старое подключение с другим токеном - отключаем его
+  if (socket && shouldReconnect) {
+    console.log('🔄 Token changed or socket disconnected, reconnecting...');
+    socket.disconnect();
+    socket = null;
+  }
+
   console.log(`🔌 Connecting to backend WebSocket: ${BACKEND_URL}`);
+  console.log(`🔌 Connecting to WebSocket with token: ${token ? 'Yes' : 'No'}`);
   
+  // КРИТИЧНО: Передаем JWT токен в auth для безопасного подключения
   socket = io(BACKEND_URL, {
-    auth: { userId },
+    auth: {
+      userId,
+      token: token || undefined, // Передаем токен, если он есть
+    },
     transports: ['websocket', 'polling'],
     reconnection: true,
     reconnectionDelay: 1000,
@@ -23,6 +47,9 @@ export function initializeSocket(userId: string): Socket {
     reconnectionAttempts: 5,
     timeout: 10000,
   });
+
+  // Сохраняем текущий токен для проверки изменений
+  currentToken = token;
 
   // Connection events
   socket.on('connect', () => {
@@ -63,6 +90,7 @@ export function disconnectSocket(): void {
     console.log('👋 Disconnecting WebSocket...');
     socket.disconnect();
     socket = null;
+    currentToken = null; // Сбрасываем токен при отключении
   }
 }
 

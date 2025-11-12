@@ -111,6 +111,12 @@ async function configureMemory() {
     // Note: In production, memory settings are usually set via redis.conf or command line
     // This function provides a fallback for local development
     
+    // Skip memory configuration if Redis requires auth and config is disabled
+    // Docker compose already sets these via command line arguments
+    if (!redis || !redis.isReady) {
+      return;
+    }
+    
     const maxMemory = process.env.REDIS_MAX_MEMORY || '2gb'; // Default 2GB for Docker
     await redis.configSet('maxmemory', maxMemory);
     
@@ -121,9 +127,9 @@ async function configureMemory() {
     
     console.log(`✅ Redis: Memory configuration applied (${maxMemory}, ${policy})`);
   } catch (error) {
-    // This is expected in Docker if config commands are disabled
-    if (error.message.includes('CONFIG')) {
-      console.log('ℹ️ Redis: Memory config via command line (Docker)');
+    // This is expected in Docker if config commands are disabled or auth is required
+    if (error.message.includes('CONFIG') || error.message.includes('NOAUTH') || error.message.includes('not allowed')) {
+      console.log('ℹ️ Redis: Memory config via command line (Docker) - skipping runtime config');
     } else {
       console.warn('⚠️ Redis: Could not configure memory:', error.message);
     }
@@ -192,10 +198,111 @@ export async function redisHealthCheck() {
   }
 }
 
+// ====== BATCH OPERATIONS ======
+/**
+ * Batch операции для оптимизации
+ */
+export async function batchGetCache(keys) {
+  if (!redis || keys.length === 0) return [];
+
+  try {
+    const pipeline = redis.multi();
+    keys.forEach(key => pipeline.get(key));
+    const results = await pipeline.exec();
+
+    return results.map(([err, value]) => {
+      if (err) return null;
+      try {
+        return value ? JSON.parse(value) : null;
+      } catch {
+        return value;
+      }
+    });
+  } catch (error) {
+    console.error('❌ Batch get cache error:', error);
+    return [];
+  }
+}
+
+/**
+ * Batch SET с TTL
+ */
+export async function batchSetCache(entries, ttl = 300) {
+  if (!redis || entries.length === 0) return;
+
+  try {
+    const pipeline = redis.multi();
+    entries.forEach(({ key, value }) => {
+      const serialized = typeof value === 'string' ? value : JSON.stringify(value);
+      pipeline.setEx(key, ttl, serialized);
+    });
+    await pipeline.exec();
+  } catch (error) {
+    console.error('❌ Batch set cache error:', error);
+  }
+}
+
+/**
+ * Leaky bucket rate limiting (более гибкий)
+ */
+export async function checkRateLimit(key, maxTokens = 60, refillRate = 1) {
+  if (!redis) {
+    return { allowed: true, remaining: maxTokens, resetIn: 0 };
+  }
+
+  try {
+    const now = Date.now();
+    const bucketKey = `ratelimit:${key}`;
+
+    const bucket = await redis.get(bucketKey);
+    let tokens, lastRefill;
+
+    if (bucket) {
+      const data = JSON.parse(bucket);
+      tokens = data.tokens;
+      lastRefill = data.lastRefill;
+
+      // Пополняем токены
+      const timePassed = (now - lastRefill) / 1000;
+      const tokensToAdd = timePassed * refillRate;
+      tokens = Math.min(maxTokens, tokens + tokensToAdd);
+    } else {
+      tokens = maxTokens;
+      lastRefill = now;
+    }
+
+    if (tokens < 1) {
+      return {
+        allowed: false,
+        remaining: 0,
+        resetIn: Math.ceil((1 - tokens) / refillRate)
+      };
+    }
+
+    // Потребляем токен
+    tokens -= 1;
+
+    await redis.setEx(
+      bucketKey,
+      Math.ceil(maxTokens / refillRate),
+      JSON.stringify({ tokens, lastRefill: now })
+    );
+
+    return { allowed: true, remaining: Math.floor(tokens), resetIn: 0 };
+  } catch (error) {
+    console.error('❌ Rate limit check error:', error);
+    // Fail-open: разрешаем запрос при ошибке
+    return { allowed: true, remaining: maxTokens, resetIn: 0 };
+  }
+}
+
 // ====== EXPORT ======
 export default {
   initializeRedis,
   closeRedis,
   analyzeMemoryUsage,
   redisHealthCheck,
+  batchGetCache,
+  batchSetCache,
+  checkRateLimit,
 };

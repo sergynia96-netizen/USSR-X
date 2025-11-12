@@ -32,9 +32,58 @@ export function Messages({ currentUser, users }: { currentUser: User; users: Use
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [messageText, setMessageText] = useState('');
-  const [chats, setChats] = useState<Chat[]>(generateMockChats(users));
-  const [messages, setMessages] = useState<Message[]>(generateMockMessages());
+  const [chats, setChats] = useState<Chat[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Загрузка реальных чатов и сообщений из API
+  useEffect(() => {
+    const loadChats = async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetch('/api/messages');
+        if (response.ok) {
+          const data = await response.json();
+          setChats(data.chats || []);
+        } else {
+          setChats([]);
+        }
+      } catch (error) {
+        console.error('Ошибка загрузки чатов:', error);
+        setChats([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadChats();
+  }, []);
+
+  // Загрузка сообщений для выбранного чата
+  useEffect(() => {
+    if (!selectedChat) {
+      setMessages([]);
+      return;
+    }
+
+    const loadMessages = async () => {
+      try {
+        const response = await fetch(`/api/messages/${selectedChat.id}`);
+        if (response.ok) {
+          const data = await response.json();
+          setMessages(data.messages || []);
+        } else {
+          setMessages([]);
+        }
+      } catch (error) {
+        console.error('Ошибка загрузки сообщений:', error);
+        setMessages([]);
+      }
+    };
+
+    loadMessages();
+  }, [selectedChat]);
 
   const filteredChats = chats.filter(chat =>
     chat.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -117,20 +166,33 @@ export function Messages({ currentUser, users }: { currentUser: User; users: Use
 
         {/* Chats List */}
         <div className="flex-1 overflow-y-auto custom-scrollbar">
-          {filteredChats
-            .sort((a, b) => {
-              if (a.pinned && !b.pinned) return -1;
-              if (!a.pinned && b.pinned) return 1;
-              return 0;
-            })
-            .map((chat) => (
-              <ChatItem
-                key={chat.id}
-                chat={chat}
-                selected={selectedChat?.id === chat.id}
-                onClick={() => setSelectedChat(chat)}
-              />
-            ))}
+          {isLoading ? (
+            <div className="p-8 text-center">
+              <div className="text-gray-500">Загрузка чатов...</div>
+            </div>
+          ) : filteredChats.length === 0 ? (
+            <div className="p-8 text-center">
+              <h3 className="font-bold text-lg mb-2">Сообщений пока нет</h3>
+              <p className="text-gray-500 text-sm">
+                Начните общение с другими пользователями
+              </p>
+            </div>
+          ) : (
+            filteredChats
+              .sort((a, b) => {
+                if (a.pinned && !b.pinned) return -1;
+                if (!a.pinned && b.pinned) return 1;
+                return 0;
+              })
+              .map((chat) => (
+                <ChatItem
+                  key={chat.id}
+                  chat={chat}
+                  selected={selectedChat?.id === chat.id}
+                  onClick={() => setSelectedChat(chat)}
+                />
+              ))
+          )}
         </div>
       </div>
 
@@ -357,92 +419,4 @@ function MessageBubble({ message, isOwn, sender }: { message: Message; isOwn: bo
   );
 }
 
-// Mock data generators
-function generateMockChats(users: User[]): Chat[] {
-  return [
-    {
-      id: '1',
-      type: 'direct',
-      name: users[1]?.displayName || 'Lenin',
-      avatar: users[1]?.avatar || 'https://i.pravatar.cc/150?img=1',
-      pinned: true,
-      muted: false,
-      unreadCount: 3,
-      online: true,
-      lastMessage: {
-        id: '1',
-        chatId: '1',
-        senderId: users[1]?.id || '2',
-        content: 'Товарищ, revolution is coming!',
-        timestamp: new Date(Date.now() - 1000 * 60 * 5),
-        read: false,
-      },
-    },
-    {
-      id: '2',
-      type: 'group',
-      name: 'USSR X Developers',
-      avatar: 'https://i.pravatar.cc/150?img=50',
-      pinned: false,
-      muted: false,
-      unreadCount: 0,
-      members: users.slice(0, 5),
-      lastMessage: {
-        id: '2',
-        chatId: '2',
-        senderId: users[2]?.id || '3',
-        content: 'New feature deployed!',
-        timestamp: new Date(Date.now() - 1000 * 60 * 30),
-        read: true,
-      },
-    },
-    {
-      id: '3',
-      type: 'channel',
-      name: 'USSR X News',
-      avatar: 'https://i.pravatar.cc/150?img=60',
-      pinned: true,
-      muted: false,
-      unreadCount: 12,
-      members: [],
-      description: 'Official USSR X announcements',
-      lastMessage: {
-        id: '3',
-        chatId: '3',
-        senderId: 'admin',
-        content: 'New update available! Check it out.',
-        timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2),
-        read: false,
-      },
-    },
-  ];
-}
-
-function generateMockMessages(): Message[] {
-  return [
-    {
-      id: '1',
-      chatId: '1',
-      senderId: '2',
-      content: 'Hey comrade! How are you doing?',
-      timestamp: new Date(Date.now() - 1000 * 60 * 10),
-      read: true,
-    },
-    {
-      id: '2',
-      chatId: '1',
-      senderId: '1',
-      content: 'Great! Working on the new USSR X features',
-      timestamp: new Date(Date.now() - 1000 * 60 * 8),
-      read: true,
-    },
-    {
-      id: '3',
-      chatId: '1',
-      senderId: '2',
-      content: 'Товарищ, revolution is coming!',
-      timestamp: new Date(Date.now() - 1000 * 60 * 5),
-      read: false,
-    },
-  ];
-}
+// Функции generateMockChats и generateMockMessages удалены - теперь данные загружаются из API

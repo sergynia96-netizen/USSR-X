@@ -6,6 +6,8 @@ export const config = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   PORT: parseInt(process.env.PORT || '3000', 10),
   FRONTEND_URL: process.env.FRONTEND_URL || 'http://localhost:5173',
+  DOMAIN: process.env.DOMAIN || 'localhost:3000',
+  ACTIVITYPUB_ENABLED: process.env.ACTIVITYPUB_ENABLED !== 'false',
 
   // Database connections
   database: {
@@ -34,24 +36,87 @@ export const config = {
       user: process.env.MONGO_USER || 'ussrx_admin',
       password: process.env.MONGO_PASSWORD || 'ussrx_mongo_pass_2025',
       database: process.env.MONGO_DB || 'ussrx_logs',
+      uri: process.env.MONGO_URI || `mongodb://${process.env.MONGO_USER || 'ussrx_admin'}:${process.env.MONGO_PASSWORD || 'ussrx_mongo_pass_2025'}@${process.env.MONGO_HOST || 'localhost'}:${process.env.MONGO_PORT || '27017'}/${process.env.MONGO_DB || 'ussrx_logs'}?authSource=admin`,
+    },
+    elasticsearch: {
+      node: process.env.ELASTICSEARCH_URL || 'http://localhost:9200',
+      username: process.env.ELASTICSEARCH_USERNAME || undefined,
+      password: process.env.ELASTICSEARCH_PASSWORD || undefined,
     },
   },
-
-  // Storage - MinIO
+  
+  // Storage - MinIO (S3-compatible)
   storage: {
+    type: process.env.STORAGE_TYPE || 'minio',
     minio: {
       endpoint: process.env.MINIO_ENDPOINT || 'localhost',
       port: parseInt(process.env.MINIO_PORT || '9000', 10),
-      accessKey: process.env.MINIO_ACCESS_KEY || 'ussrx_admin',
-      secretKey: process.env.MINIO_SECRET_KEY || 'ussrx_minio_secure_2025',
       useSSL: process.env.MINIO_USE_SSL === 'true',
+      accessKey: process.env.MINIO_ACCESS_KEY || 'ussrx_minio',
+      secretKey: process.env.MINIO_SECRET_KEY || 'ussrx_minio_pass_2025',
+      bucket: process.env.MINIO_BUCKET || 'ussrx-media',
     },
+  },
+  
+  // Queues - Bull (замена Sidekiq из Mastodon)
+  queues: {
+    redis: {
+      host: process.env.REDIS_HOST || 'localhost',
+      port: parseInt(process.env.REDIS_PORT || '6379', 10),
+      password: process.env.REDIS_PASSWORD || undefined,
+    },
+    defaultJobOptions: {
+      attempts: 3,
+      backoff: {
+        type: 'exponential',
+        delay: 2000,
+      },
+      removeOnComplete: {
+        age: 3600, // 1 час
+        count: 1000,
+      },
+    },
+  },
+  
+  // Voice/Video - LiveKit (Discord паттерн)
+  livekit: {
+    url: process.env.LIVEKIT_URL || 'ws://localhost:7880',
+    apiKey: process.env.LIVEKIT_API_KEY || '',
+    apiSecret: process.env.LIVEKIT_API_SECRET || '',
+    enabled: process.env.LIVEKIT_ENABLED === 'true',
   },
 
   // Sharding configuration
   sharding: {
     count: parseInt(process.env.SHARD_COUNT || '4', 10),
     phase: process.env.SHARD_PHASE || 'initial', // initial | growth | scale
+  },
+
+  // OAuth2 Providers
+  oauth: {
+    discord: {
+      clientId: process.env.DISCORD_CLIENT_ID || '',
+      clientSecret: process.env.DISCORD_CLIENT_SECRET || '',
+      redirectUri: process.env.DISCORD_REDIRECT_URI || 'http://localhost:3000/api/oauth/discord/callback',
+    },
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID || '',
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+      redirectUri: process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3000/api/oauth/google/callback',
+    },
+  },
+
+  // OpenAI Configuration
+  openai: {
+    apiKey: process.env.OPENAI_API_KEY || '',
+    moderationEnabled: process.env.AI_MODERATION_ENABLED === 'true',
+    analysisEnabled: process.env.AI_ANALYSIS_ENABLED === 'true',
+  },
+
+  // Stripe Configuration
+  stripe: {
+    secretKey: process.env.STRIPE_SECRET_KEY || '',
+    webhookSecret: process.env.STRIPE_WEBHOOK_SECRET || '',
   },
 
   // Caching configuration

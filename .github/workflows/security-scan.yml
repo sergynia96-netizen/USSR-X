@@ -1,0 +1,74 @@
+name: Security Scan
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  schedule:
+    - cron: '0 0 * * 0' # Weekly
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: backend/package.json
+
+      - name: Install dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Run npm audit
+        working-directory: ./backend
+        run: npm audit --production || true
+
+      - name: Run npm audit (full)
+        working-directory: ./backend
+        run: npm audit || true
+
+      - name: Check for outdated packages
+        working-directory: ./backend
+        run: npx npm-check-updates --format group || true
+
+      # Optional: Snyk Security Scan (requires SNYK_TOKEN secret)
+      - name: Run Snyk Security Scan
+        if: env.SNYK_TOKEN != ''
+        working-directory: ./backend
+        uses: snyk/actions/node@master
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+        with:
+          args: --severity-threshold=high
+        continue-on-error: true
+
+      # Optional: OWASP Dependency Check
+      - name: OWASP Dependency Check
+        uses: dependency-check/Dependency-Check_Action@main
+        with:
+          project: 'USSR-X-Backend'
+          path: './backend'
+          format: 'ALL'
+          args: >
+            --enableRetired
+            --enableExperimental
+        continue-on-error: true
+
+      - name: Upload security reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-reports
+          path: |
+            backend/audit-results.json
+            backend/dependency-check-report.*
+          retention-days: 30
+

@@ -3,8 +3,8 @@
 // ║              Генерация кандидатов для ранжирования                       ║
 // ╚════════════════════════════════════════════════════════════════════════════╝
 
-import type { PostFeatures } from './features.js';
-import { extractPostFeatures } from './features.js';
+import type { PostFeatures } from './features.ts';
+import { extractPostFeatures } from './features.ts';
 
 /**
  * Русский: Генератор кандидатов для FYP

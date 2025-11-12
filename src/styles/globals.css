@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* USSR X Neon Color Palette */
+    /* USSR X Neon Color Palette - Legacy variables */
     --color-primary: #c01530;
     --color-primary-light: #ff5459;
     --color-primary-rgb: 192, 21, 48;
@@ -24,6 +24,60 @@
     --glow-red-strong: 0 0 32px rgba(192, 21, 47, 0.8);
     --glow-teal: 0 0 32px rgba(32, 160, 143, 0.6);
     --glow-success: 0 0 20px rgba(0, 186, 124, 0.8);
+
+    /* shadcn/ui CSS Variables (HSL format) */
+    --background: 0 0% 0%; /* bg-black */
+    --foreground: 210 17% 98%; /* text-[#e7e9ea] */
+
+    --primary: 351 75% 44%; /* text-[#c01530] */
+    --primary-foreground: 0 0% 100%; /* Белый текст на красном */
+
+    --border: 210 6% 20%; /* border-[#2f3336] */
+    --input: 213 10% 14%; /* bg-[#202327] */
+    --ring: 351 75% 44%; /* Кольцо фокуса (красное) */
+
+    --secondary: 210 6% 20%; /* Для второстепенных кнопок */
+    --secondary-foreground: 210 17% 98%;
+
+    --muted: 210 10% 9%; /* bg-[#16181c] (фон виджета) */
+    --muted-foreground: 210 4% 46%; /* text-[#71767b] */
+
+    --accent: 0 0% 3%; /* hover:bg-[#080808] */
+    --accent-foreground: 210 17% 98%;
+
+    --destructive: 351 75% 44%; /* Используем основной красный для "destructive" */
+    --destructive-foreground: 0 0% 100%;
+
+    --card: 0 0% 0%; /* Карточки имеют тот же фон, что и страница */
+    --card-foreground: 210 17% 98%;
+
+    --popover: 0 0% 0%;
+    --popover-foreground: 210 17% 98%;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Ваш макет по умолчанию темный, поэтому переменные идентичны :root */
+    --background: 0 0% 0%;
+    --foreground: 210 17% 98%;
+    --primary: 351 75% 44%;
+    --primary-foreground: 0 0% 100%;
+    --border: 210 6% 20%;
+    --input: 213 10% 14%;
+    --ring: 351 75% 44%;
+    --secondary: 210 6% 20%;
+    --secondary-foreground: 210 17% 98%;
+    --muted: 210 10% 9%;
+    --muted-foreground: 210 4% 46%;
+    --accent: 0 0% 3%;
+    --accent-foreground: 210 17% 98%;
+    --destructive: 351 75% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --card: 0 0% 0%;
+    --card-foreground: 210 17% 98%;
+    --popover: 0 0% 0%;
+    --popover-foreground: 210 17% 98%;
   }
 
   body {
@@ -37,7 +91,12 @@
   }
 
   * {
+    @apply border-border;
     box-sizing: border-box;
+  }
+
+  body {
+    @apply bg-background text-foreground;
   }
   
   button::-moz-focus-inner,
@@ -446,6 +505,230 @@
     50% { transform: rotate(180deg) scale(1); }
     75% { transform: rotate(270deg) scale(1.1); }
     100% { transform: rotate(360deg) scale(1); }
+  }
+
+  /* Landing Page Animations */
+  @keyframes spin-slow {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes fade-in-up {
+    from {
+      opacity: 0;
+      transform: translateY(30px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes glow-pulse {
+    0%, 100% {
+      text-shadow: 0 0 10px rgba(192, 21, 48, 0.5),
+                   0 0 20px rgba(192, 21, 48, 0.3),
+                   0 0 30px rgba(192, 21, 48, 0.2);
+    }
+    50% {
+      text-shadow: 0 0 20px rgba(192, 21, 48, 0.8),
+                   0 0 40px rgba(192, 21, 48, 0.6),
+                   0 0 60px rgba(192, 21, 48, 0.4);
+    }
+  }
+
+  @keyframes glow-pulse-gold {
+    0%, 100% {
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.5),
+                   0 0 20px rgba(255, 215, 0, 0.3);
+    }
+    50% {
+      text-shadow: 0 0 20px rgba(255, 215, 0, 0.8),
+                   0 0 40px rgba(255, 215, 0, 0.6);
+    }
+  }
+
+  .animate-spin-slow {
+    animation: spin-slow 15s linear infinite;
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 1s ease-out forwards;
+  }
+
+  .animate-fade-in-up-delay-1 {
+    animation: fade-in-up 1s ease-out 0.3s forwards;
+    opacity: 0;
+  }
+
+  .animate-fade-in-up-delay-2 {
+    animation: fade-in-up 1s ease-out 0.5s forwards;
+    opacity: 0;
+  }
+
+  .neon-text-red {
+    color: var(--color-primary);
+    animation: glow-pulse 2s ease-in-out infinite;
+  }
+
+  .neon-text-gold {
+    color: #FFD700;
+    animation: glow-pulse-gold 2s ease-in-out infinite;
+  }
+
+  .neon-button-red {
+    box-shadow: 0 0 20px rgba(192, 21, 48, 0.6),
+                0 0 40px rgba(192, 21, 48, 0.4),
+                0 0 60px rgba(192, 21, 48, 0.2);
+    transition: all 0.3s ease;
+  }
+
+  .neon-button-red:hover {
+    box-shadow: 0 0 30px rgba(192, 21, 48, 0.8),
+                0 0 60px rgba(192, 21, 48, 0.6),
+                0 0 90px rgba(192, 21, 48, 0.4);
+  }
+
+  .shadow-neon-red {
+    box-shadow: 0 0 20px rgba(192, 21, 48, 0.3),
+                0 0 40px rgba(192, 21, 48, 0.2);
+  }
+
+  /* Join Party Button Animations */
+  @keyframes gradient-shift {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  @keyframes particle-explode {
+    0% {
+      opacity: 1;
+      transform: translate(0, 0) scale(1);
+      box-shadow: 0 0 4px rgba(255, 215, 0, 0.8), 0 0 8px rgba(255, 215, 0, 0.4);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(var(--end-x, 0px), var(--end-y, 0px)) scale(0);
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0), 0 0 20px rgba(255, 215, 0, 0);
+    }
+  }
+
+  @keyframes gradient-shift-button {
+    0% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  @keyframes shine-sweep {
+    0% {
+      transform: translateX(-100%) skewX(-15deg);
+    }
+    100% {
+      transform: translateX(200%) skewX(-15deg);
+    }
+  }
+
+  @keyframes border-glow {
+    0%, 100% {
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.4),
+                  inset 0 0 20px rgba(255, 215, 0, 0.1);
+    }
+    50% {
+      box-shadow: 0 0 40px rgba(255, 215, 0, 0.8),
+                  inset 0 0 30px rgba(255, 215, 0, 0.2);
+    }
+  }
+
+  /* Landing Page Specific Styles */
+  .hero-title {
+    text-shadow: 0 0 40px rgba(192, 21, 48, 0.8), 0 0 80px rgba(192, 21, 48, 0.4);
+  }
+
+  .soviet-symbol {
+    filter: drop-shadow(0 0 30px rgba(192, 21, 48, 0.9));
+    animation: slow-spin 15s linear infinite;
+  }
+
+  @keyframes slow-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.7; }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+  }
+
+  .animate-pulse-glow {
+    animation: pulse-glow 3s ease-in-out infinite;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .text-glow-red {
+    text-shadow: 0 0 15px rgba(192, 21, 48, 0.6);
+  }
+
+  .text-glow-gold {
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+  }
+
+  .box-glow-red {
+    box-shadow: 0 0 30px rgba(192, 21, 48, 0.25);
+  }
+
+  .box-glow-gold {
+    box-shadow: 0 0 30px rgba(255, 215, 0, 0.25);
+  }
+
+  /* X-style card component */
+  .x-card {
+    background-color: #000000;
+    border: 1px solid #2f3336;
+    transition: all 0.2s ease-in-out;
+  }
+
+  .x-card:hover {
+    background-color: #16181c;
+    border-color: #c01530;
+    box-shadow: 0 0 25px rgba(192, 21, 48, 0.15);
+    transform: translateY(-4px);
+  }
+
+  /* Scrollbar styles */
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Font mono accent */
+  .font-mono {
+    font-family: 'Courier New', monospace;
+  }
+
+  .font-mono-accent {
+    font-family: 'Courier New', monospace;
   }
 
   @keyframes filmGrain {

@@ -7,9 +7,9 @@
 import express from 'express';
 import { pgPool, mongoClient } from '../config/database.js';
 import { redis } from '../services/redis.js';
-import { createFYPService } from '../services/fyp/index.js';
-import { setupFeedUpdatesPubSub } from '../services/fyp/feedUpdates.js';
-import { authenticate } from '../middleware/auth.js';
+import { createFYPService } from '../services/fyp/index.ts';
+import { setupFeedUpdatesPubSub } from '../services/fyp/feedUpdates.ts';
+import { authenticateJWT as authenticate } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -39,6 +39,37 @@ router.use(async (req, res, next) => {
   } catch (error) {
     console.error('[FYP] Initialization error:', error);
     next(error);
+  }
+});
+
+/**
+ * GET /api/fyp
+ * Получить персонализированную ленту (простая версия)
+ */
+router.get('/', authenticate, async (req, res) => {
+  try {
+    const userId = req.user.id || req.user.userId;
+    const page = parseInt(req.query.page) || 1;
+    const limit = Math.min(parseInt(req.query.limit) || 20, 50);
+
+    const { generateFYP } = await import('../services/fyp-simple.js');
+    const posts = await generateFYP(userId, page, limit);
+
+    res.json({
+      success: true,
+      posts,
+      pagination: {
+        page,
+        limit,
+        hasMore: posts.length === limit
+      }
+    });
+  } catch (error) {
+    console.error('❌ Ошибка FYP:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Ошибка генерации ленты'
+    });
   }
 });
 

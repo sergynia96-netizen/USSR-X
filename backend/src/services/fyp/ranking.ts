@@ -3,7 +3,7 @@
 // ║              Ранжирование кандидатов (LambdaMART-inspired)                 ║
 // ╚════════════════════════════════════════════════════════════════════════════╝
 
-import type { UserFeatures, PostFeatures, InteractionFeatures } from './features.js';
+import type { UserFeatures, PostFeatures, InteractionFeatures } from './features.ts';
 
 /**
  * Ranked post result

@@ -50,6 +50,25 @@ export interface Comment {
   likesCount: number;
   createdAt: string;
   stickerId?: string;
+  user?: {
+    id: string;
+    username: string;
+    displayName?: string;
+    display_name?: string;
+    avatar_url?: string;
+    avatar?: string;
+  };
+}
+
+export interface Notification {
+  id?: string;
+  type: string;
+  message: string;
+  userId?: string;
+  actor?: User;
+  post?: { id: string };
+  createdAt?: string;
+  isRead?: boolean;
 }
 
 export interface Trend {

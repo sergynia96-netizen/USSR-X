@@ -1,6 +1,4 @@
-﻿version: '3.8'
-
-services:
+﻿services:
   # PostgreSQL - Main Database
   postgres:
     image: postgres:15-alpine
@@ -75,8 +73,10 @@ services:
     restart: always
     command: server /data --console-address ":9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-ussrx_admin}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-ussrx_minio_secure_2025}
+      # 💎 MinIO контейнер ожидает MINIO_ROOT_USER и MINIO_ROOT_PASSWORD
+      # Но мы читаем значения из MINIO_ACCESS_KEY и MINIO_SECRET_KEY из .env
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-ussrx_access_key}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-ussrx_secret_key_strong}
     ports:
       - "${MINIO_PORT:-9000}:9000"
       - "9001:9001"
@@ -94,13 +94,13 @@ services:
   backend:
     build:
       context: ./backend
-      dockerfile: Dockerfile
+      dockerfile: Dockerfile.dev
     container_name: ussrx-backend
-    restart: always
+    restart: unless-stopped
     ports:
       - "${PORT:-3000}:3000"
     environment:
-      NODE_ENV: ${NODE_ENV:-production}
+      NODE_ENV: ${NODE_ENV:-development}
       PORT: 3000
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
       POSTGRES_HOST: postgres
@@ -118,9 +118,9 @@ services:
       MONGO_DB: ${MONGO_DB:-ussrx_logs}
       MINIO_ENDPOINT: minio
       MINIO_PORT: 9000
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-ussrx_admin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-ussrx_minio_secure_2025}
-      JWT_SECRET: ${JWT_SECRET:-ussrx_jwt_super_secret_key_2025}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-ussrx_access_key}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-ussrx_secret_key_strong}
+      JWT_SECRET: ${JWT_SECRET:-ussrx_jwt_secret_2025}
     depends_on:
       postgres:
         condition: service_healthy
@@ -130,6 +130,9 @@ services:
         condition: service_started
       minio:
         condition: service_healthy
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
     networks:
       - ussrx-network
 

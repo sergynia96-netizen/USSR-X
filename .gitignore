@@ -113,3 +113,29 @@ test-results/
 *.backup
 *.bak
 *~
+
+# Project-specific exclusions
+next.js/
+test123/
+github_repos/
+python ussr_x_top100_v41.py
+ussr_x_*.py
+download_repos*.py
+
+# Server output logs
+server-output.log
+backend/server-output.log
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Large test/reference directories
+services/
+monitoring/
+prometheus/
+nginx/ssl/
+node_modules

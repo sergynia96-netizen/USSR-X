@@ -1,0 +1,15 @@
+{
+  "name": "ussrx-load-test",
+  "version": "1.0.0",
+  "description": "Load testing scripts for USSR X",
+  "scripts": {
+    "test:load": "artillery run artillery/load-test.yml",
+    "test:load:quick": "artillery quick --count 100 --num 10 http://localhost:3000/health",
+    "test:load:posts": "artillery run artillery/posts-load-test.yml",
+    "test:load:auth": "artillery run artillery/auth-load-test.yml"
+  },
+  "devDependencies": {
+    "artillery": "^2.0.0"
+  }
+}
+

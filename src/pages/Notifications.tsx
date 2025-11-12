@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Heart, Repeat2, MessageCircle, UserPlus, Users, AtSign, Settings, Flag } from 'lucide-react';
 import { User } from '../types';
 
@@ -14,7 +14,31 @@ interface Notification {
 
 export function Notifications({ currentUser, users }: { currentUser: User; users: User[] }) {
   const [activeTab, setActiveTab] = useState<'all' | 'mentions'>('all');
-  const [notifications] = useState<Notification[]>(generateMockNotifications(users));
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  // Загрузка реальных уведомлений из API
+  useEffect(() => {
+    const loadNotifications = async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetch('/api/notifications');
+        if (response.ok) {
+          const data = await response.json();
+          setNotifications(data || []);
+        } else {
+          setNotifications([]);
+        }
+      } catch (error) {
+        console.error('Ошибка загрузки уведомлений:', error);
+        setNotifications([]);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadNotifications();
+  }, []);
 
   const filteredNotifications = activeTab === 'all'
     ? notifications
@@ -67,20 +91,28 @@ export function Notifications({ currentUser, users }: { currentUser: User; users
 
       {/* Notifications List */}
       <div className="max-w-4xl mx-auto">
-        {filteredNotifications.map(notification => (
-          <NotificationItem
-            key={notification.id}
-            notification={notification}
-          />
-        ))}
-
-        {filteredNotifications.length === 0 && (
+        {isLoading ? (
           <div className="p-12 text-center">
-            <h3 className="font-bold text-xl mb-2">No notifications yet</h3>
-            <p className="text-gray-500">
-              When someone interacts with your posts, you'll see it here
-            </p>
+            <div className="text-gray-500">Загрузка уведомлений...</div>
           </div>
+        ) : (
+          <>
+            {filteredNotifications.map(notification => (
+              <NotificationItem
+                key={notification.id}
+                notification={notification}
+              />
+            ))}
+
+            {filteredNotifications.length === 0 && (
+              <div className="p-12 text-center">
+                <h3 className="font-bold text-xl mb-2">Уведомлений пока нет</h3>
+                <p className="text-gray-500">
+                  Здесь будут появляться ваши уведомления
+                </p>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -186,44 +218,4 @@ function NotificationItem({ notification }: { notification: Notification }) {
   );
 }
 
-function generateMockNotifications(users: User[]): Notification[] {
-  return [
-    {
-      id: '1',
-      type: 'like',
-      user: users[1] || users[0],
-      timestamp: new Date(Date.now() - 1000 * 60 * 5),
-      read: false,
-    },
-    {
-      id: '2',
-      type: 'retweet',
-      user: users[2] || users[0],
-      timestamp: new Date(Date.now() - 1000 * 60 * 15),
-      read: false,
-    },
-    {
-      id: '3',
-      type: 'follow',
-      user: users[3] || users[0],
-      timestamp: new Date(Date.now() - 1000 * 60 * 30),
-      read: false,
-    },
-    {
-      id: '4',
-      type: 'comment',
-      user: users[4] || users[0],
-      content: 'Great post, comrade! Love the Soviet aesthetic',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60),
-      read: true,
-    },
-    {
-      id: '5',
-      type: 'mention',
-      user: users[1] || users[0],
-      content: 'Check out this amazing feature by @you!',
-      timestamp: new Date(Date.now() - 1000 * 60 * 60 * 2),
-      read: true,
-    },
-  ];
-}
+// Функция generateMockNotifications удалена - теперь данные загружаются из API

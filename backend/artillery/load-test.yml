@@ -1,0 +1,150 @@
+# Artillery.io Load Testing Configuration для USSR X
+
+config:
+  target: 'http://localhost:3000'
+  phases:
+    # Warm-up phase
+    - duration: 60
+      arrivalRate: 1
+      name: "Warm-up"
+    
+    # Ramp-up phase
+    - duration: 120
+      arrivalRate: 5
+      rampTo: 20
+      name: "Ramp-up"
+    
+    # Sustained load
+    - duration: 300
+      arrivalRate: 20
+      name: "Sustained load"
+    
+    # Spike test
+    - duration: 60
+      arrivalRate: 50
+      name: "Spike test"
+    
+    # Cool-down
+    - duration: 60
+      arrivalRate: 5
+      name: "Cool-down"
+  
+  defaults:
+    headers:
+      Content-Type: 'application/json'
+  
+  plugins:
+    expect: {}
+    metrics-by-endpoint:
+      stripQueryString: true
+
+scenarios:
+  # Health check (baseline)
+  - name: "Health Check"
+    weight: 10
+    flow:
+      - get:
+          url: "/health"
+          expect:
+            - statusCode: 200
+
+  # Registration flow
+  - name: "User Registration"
+    weight: 5
+    flow:
+      - post:
+          url: "/api/auth/register"
+          json:
+            username: "loadtest_{{ $randomString() }}"
+            email: "loadtest_{{ $randomString() }}@ussrx.com"
+            password: "password123"
+            displayName: "Load Test User"
+          capture:
+            - json: "$.user.id"
+              as: "userId"
+          expect:
+            - statusCode: [201, 400] # 400 если пользователь уже существует
+
+  # Post creation
+  - name: "Create Post"
+    weight: 15
+    flow:
+      - post:
+          url: "/api/posts"
+          headers:
+            Cookie: "accessToken={{ $processEnvironment.TEST_TOKEN }}"
+          json:
+            userId: "{{ $processEnvironment.TEST_USER_ID }}"
+            content: "Load test post {{ $timestamp }}"
+            hashtags: ["loadtest", "artillery"]
+          capture:
+            - json: "$.post.id"
+              as: "postId"
+          expect:
+            - statusCode: 201
+
+  # Get posts feed
+  - name: "Get Posts Feed"
+    weight: 30
+    flow:
+      - get:
+          url: "/api/posts?filter=all&limit=20"
+          expect:
+            - statusCode: 200
+            - contentType: json
+            - hasProperty: "length"
+
+  # Like post
+  - name: "Like Post"
+    weight: 10
+    flow:
+      - post:
+          url: "/api/posts/{{ $processEnvironment.TEST_POST_ID }}/like"
+          headers:
+            Cookie: "accessToken={{ $processEnvironment.TEST_TOKEN }}"
+          expect:
+            - statusCode: [200, 400]
+
+  # Comment on post
+  - name: "Comment Post"
+    weight: 10
+    flow:
+      - post:
+          url: "/api/posts/{{ $processEnvironment.TEST_POST_ID }}/comments"
+          headers:
+            Cookie: "accessToken={{ $processEnvironment.TEST_TOKEN }}"
+          json:
+            userId: "{{ $processEnvironment.TEST_USER_ID }}"
+            content: "Load test comment {{ $timestamp }}"
+          expect:
+            - statusCode: 201
+
+  # Search
+  - name: "Search"
+    weight: 10
+    flow:
+      - get:
+          url: "/api/search/posts?q=test"
+          expect:
+            - statusCode: 200
+
+  # Get user profile
+  - name: "Get User Profile"
+    weight: 5
+    flow:
+      - get:
+          url: "/api/users/{{ $processEnvironment.TEST_USER_ID }}"
+          expect:
+            - statusCode: 200
+
+  # Get notifications
+  - name: "Get Notifications"
+    weight: 5
+    flow:
+      - get:
+          url: "/api/notifications?userId={{ $processEnvironment.TEST_USER_ID }}"
+          headers:
+            Cookie: "accessToken={{ $processEnvironment.TEST_TOKEN }}"
+          expect:
+            - statusCode: 200
+

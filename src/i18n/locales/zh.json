@@ -1,0 +1,33 @@
+{
+  "app": {
+    "title": "苏联 X",
+    "slogan": "同志们，团结起来！"
+  },
+  "auth": {
+    "login": "登录",
+    "register": "注册",
+    "logout": "登出",
+    "email": "电子邮件",
+    "password": "密码",
+    "username": "用户名",
+    "welcome": "欢迎，同志！"
+  },
+  "posts": {
+    "create": "创建帖子",
+    "placeholder": "有什么新消息，同志？",
+    "publish": "发布",
+    "like": "点赞",
+    "repost": "转发",
+    "comment": "评论",
+    "share": "分享"
+  },
+  "profile": {
+    "posts": "帖子",
+    "followers": "粉丝",
+    "following": "关注",
+    "rank": "等级",
+    "propaganda": "宣传等级",
+    "achievements": "成就"
+  }
+}
+

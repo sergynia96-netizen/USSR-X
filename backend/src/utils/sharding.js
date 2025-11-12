@@ -14,6 +14,13 @@ export function getUserShard(userId, totalShards = 4) {
 }
 
 /**
+ * Alias для getUserShard (для совместимости)
+ */
+export function getShardForUser(userId, totalShards = 4) {
+  return getUserShard(userId, totalShards);
+}
+
+/**
  * Hash function для user ID
  */
 function hashUserId(userId) {

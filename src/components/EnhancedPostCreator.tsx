@@ -5,6 +5,8 @@ import { Button } from './ui/button';
 import { Textarea } from './ui/textarea';
 import { Input } from './ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { apiClient } from '@/lib/api/auth-client';
+import { useToast } from '@/hooks/use-toast';
 
 interface EnhancedPostCreatorProps {
   open: boolean;
@@ -30,6 +32,7 @@ export function EnhancedPostCreator({ open, onClose, currentUser, onPost }: Enha
   const [isPosting, setIsPosting] = useState(false);
   const [showLocationInput, setShowLocationInput] = useState(false);
   const [showPollCreator, setShowPollCreator] = useState(false);
+  const { toast } = useToast();
   
   // Poll state
   const [pollQuestion, setPollQuestion] = useState('');
@@ -63,17 +66,98 @@ export function EnhancedPostCreator({ open, onClose, currentUser, onPost }: Enha
     setMediaPreviews(prev => prev.filter((_, i) => i !== index));
   };
 
-  const handlePost = () => {
+  const handlePost = async () => {
     if (!content.trim() && mediaFiles.length === 0) return;
     
     setIsPosting(true);
     
-    // Simulate API call
-    setTimeout(() => {
-      onPost(content, mediaPreviews);
-      handleClose();
+    try {
+      // Извлекаем хэштеги из контента
+      const hashtagRegex = /#(\w+)/g;
+      const hashtags: string[] = [];
+      let match;
+      while ((match = hashtagRegex.exec(content)) !== null) {
+        hashtags.push(match[1]);
+      }
+      
+      // 💎 ЗАГРУЗКА МЕДИА НА СЕРВЕР
+      let uploadedMediaUrls: string[] = [];
+      
+      if (mediaFiles.length > 0) {
+        try {
+          // Создаем FormData для загрузки файлов
+          const formData = new FormData();
+          mediaFiles.forEach((file) => {
+            formData.append('files', file);
+          });
+          
+          // Загружаем медиа на сервер
+          const mediaResponse = await apiClient.post<{
+            success: boolean;
+            media?: Array<{ url: string; blurhash?: string; width?: number; height?: number }>;
+            message?: string;
+          }>('/api/media/upload', formData);
+          
+          if (mediaResponse.success && mediaResponse.media) {
+            uploadedMediaUrls = mediaResponse.media.map(m => m.url);
+            console.log('✅ Медиа загружено:', uploadedMediaUrls.length, 'файлов');
+          } else {
+            throw new Error(mediaResponse.message || 'Ошибка загрузки медиа');
+          }
+        } catch (mediaError: any) {
+          console.error('❌ Ошибка загрузки медиа:', mediaError);
+          toast({
+            title: '⚠️ Ошибка загрузки медиа',
+            description: mediaError.message || 'Не удалось загрузить медиа файлы',
+            variant: 'destructive',
+          });
+          // Продолжаем без медиа, если это не критично
+        }
+      }
+      
+      // Отправляем пост с загруженными URL медиа
+      const response = await apiClient.post<{
+        success: boolean;
+        post: any;
+        message?: string;
+      }>('/api/posts', {
+        content,
+        visibility: privacy,
+        hashtags,
+        mediaUrls: uploadedMediaUrls.length > 0 ? uploadedMediaUrls : undefined,
+      });
+      
+      if (response.success) {
+        // Вызываем callback для обновления UI
+        onPost(content, uploadedMediaUrls);
+        
+        // Очищаем форму
+        setContent('');
+        setMediaFiles([]);
+        setMediaPreviews([]);
+        setPrivacy('public');
+        setPostType('regular');
+        
+        toast({
+          title: '✅ Пост опубликован!',
+          description: 'Ваш пост успешно добавлен в ленту',
+          variant: 'success',
+        });
+        
+        handleClose();
+      } else {
+        throw new Error(response.message || 'Ошибка при создании поста');
+      }
+    } catch (error: any) {
+      console.error('❌ Ошибка создания поста:', error);
+      toast({
+        title: '❌ Ошибка',
+        description: error.message || 'Не удалось опубликовать пост. Попробуйте еще раз.',
+        variant: 'destructive',
+      });
+    } finally {
       setIsPosting(false);
-    }, 1000);
+    }
   };
 
   const handleClose = () => {

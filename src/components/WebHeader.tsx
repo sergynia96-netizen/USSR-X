@@ -7,7 +7,7 @@ interface WebHeaderProps {
   notificationCount?: number;
 }
 
-export function WebHeader({ currentRoute, notificationCount = 3 }: WebHeaderProps) {
+export function WebHeader({ currentRoute, notificationCount = 0 }: WebHeaderProps) {
   return (
     <div className="sticky top-0 z-20 backdrop-blur-xl bg-black/95 border-b border-gray-800">
       <div className="flex items-center justify-between px-4 h-14">

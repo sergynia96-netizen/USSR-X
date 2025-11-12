@@ -7,6 +7,21 @@ import recommendationsRouter from './recommendations.js';
 import analyticsRouter from './analytics.js';
 import likesRouter from './likes.js';
 import fypRouter from './fyp.js';
+import authRouter from './auth.js';
+import profilesRouter from './profiles.js';
+import postsRouter from './posts.js';
+import likesRouterSimple from './likes-simple.js';
+import commentsRouter from './comments.js';
+import mediaRouter from './media.js';
+import spacesRouter from './spaces.js';
+import notificationsRouter from './notifications.js';
+import searchElasticRouter from './search-elastic.js';
+import oauthRouter from './oauth.js';
+import adminRouter from './admin.js';
+import mobileRouter from './mobile.js';
+import gamificationRouter from './gamification.js';
+import twoFARouter from './2fa.js';
+import subscriptionsRouter from './subscriptions.js';
 
 const router = express.Router();
 
@@ -82,6 +97,21 @@ export function setupRoutes(app) {
   });
 
   // Русский: Advanced API routes
+  app.use(`${apiPrefix}/auth`, authRouter);
+  app.use(`${apiPrefix}/profiles`, profilesRouter);
+  app.use(`${apiPrefix}/posts`, postsRouter);
+  app.use(`${apiPrefix}/likes`, likesRouterSimple);
+  app.use(`${apiPrefix}/comments`, commentsRouter);
+  app.use(`${apiPrefix}/media`, mediaRouter);
+  app.use(`${apiPrefix}/spaces`, spacesRouter);
+  app.use(`${apiPrefix}/notifications`, notificationsRouter);
+  app.use(`${apiPrefix}/search`, searchElasticRouter);
+  app.use(`${apiPrefix}/oauth`, oauthRouter);
+  app.use(`${apiPrefix}/admin`, adminRouter);
+  app.use(`${apiPrefix}/mobile`, mobileRouter);
+  app.use(`${apiPrefix}/gamification`, gamificationRouter);
+  app.use(`${apiPrefix}/2fa`, twoFARouter);
+  app.use(`${apiPrefix}/subscriptions`, subscriptionsRouter);
   app.use(apiPrefix, postsAdvancedRouter);
   app.use(apiPrefix, searchRouter);
   app.use(apiPrefix, exportRouter);

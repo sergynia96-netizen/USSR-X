@@ -1,0 +1,33 @@
+{
+  "app": {
+    "title": "USSR X",
+    "slogan": "Comrades, unite!"
+  },
+  "auth": {
+    "login": "Login",
+    "register": "Register",
+    "logout": "Logout",
+    "email": "Email",
+    "password": "Password",
+    "username": "Username",
+    "welcome": "Welcome, comrade!"
+  },
+  "posts": {
+    "create": "Create post",
+    "placeholder": "What's new, comrade?",
+    "publish": "Publish",
+    "like": "Like",
+    "repost": "Repost",
+    "comment": "Comment",
+    "share": "Share"
+  },
+  "profile": {
+    "posts": "Posts",
+    "followers": "Followers",
+    "following": "Following",
+    "rank": "Rank",
+    "propaganda": "Propaganda Level",
+    "achievements": "Achievements"
+  }
+}
+

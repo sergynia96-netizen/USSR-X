@@ -1,42 +1,131 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Calendar, MapPin, Link as LinkIcon, Settings, Camera, MoreHorizontal, Mail, Bell, BellOff, Shield, UserPlus, UserMinus, TrendingUp, Award, Zap, Target, Star, FileText, Image as ImageIcon, MessageCircle, Heart, BarChart3, Medal, Repeat2, Eye, Sparkles, Globe, Wifi } from 'lucide-react';
 import { User, Post } from '../types';
 import { PostCard } from '../components/PostCard';
 import { PartyCard } from '../components/PartyCard';
+import { ProfileHeader } from '../components/ProfileHeader';
 import { calculateLevel, pointsForNextLevel, getRankFromLevel } from '../lib/badges';
 import { motion, AnimatePresence } from 'motion/react';
+import { useStore } from '../hooks/useStore';
+import { useAuthStore } from '../store/authStore';
+import { router } from '../lib/router';
 
-export function Profile({ user, currentUser, posts, users }: {
-  user: User;
-  currentUser: User;
-  posts: Post[];
-  users: User[];
+export function Profile({ user: userProp, currentUser: currentUserProp, posts: postsProp, users: usersProp }: {
+  user?: User;
+  currentUser?: User;
+  posts?: Post[];
+  users?: User[];
 }) {
+  // 💎 Промпт 4.7: Используем store для загрузки данных профиля
+  const { 
+    currentProfile, 
+    currentProfilePosts, 
+    isLoadingProfile, 
+    loadProfile 
+  } = useStore();
+  const authUser = useAuthStore((state) => state.user);
+  
+  // Извлекаем username из URL
+  const getUsernameFromUrl = (): string | null => {
+    const pathname = window.location.pathname;
+    // Поддерживаем форматы: /profile/:username или /#/profile/:username
+    const match = pathname.match(/\/profile\/([^\/]+)/) || 
+                  window.location.hash.match(/\/profile\/([^\/]+)/);
+    if (match && match[1]) {
+      return match[1];
+    }
+    // Если username не найден в URL, пробуем получить из router params
+    const params = router.getParams();
+    if (params?.username) {
+      return params.username;
+    }
+    // Fallback: используем username текущего пользователя
+    if (authUser?.username) {
+      return authUser.username;
+    }
+    return null;
+  };
+
   const [activeTab, setActiveTab] = useState<'posts' | 'replies' | 'media' | 'likes' | 'party' | 'stats'>('posts');
-  const [isFollowing, setIsFollowing] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [muteNotifications, setMuteNotifications] = useState(false);
-  const isOwnProfile = user.id === currentUser.id;
+
+  // 💎 Промпт 4.7: Загружаем профиль при монтировании или изменении username
+  useEffect(() => {
+    const username = getUsernameFromUrl();
+    if (username) {
+      console.log(`🏠 [Profile] Загрузка профиля для: @${username}`);
+      loadProfile(username);
+    }
+  }, [loadProfile]);
+
+  // Используем данные из store, если они есть, иначе fallback на пропсы
+  const profileUser = currentProfile || userProp;
+  const profilePosts = currentProfilePosts.length > 0 ? currentProfilePosts : (postsProp || []);
+  const currentUser = authUser ? {
+    id: String(authUser.id),
+    username: authUser.username,
+    displayName: authUser.displayName || authUser.username,
+    avatar: authUser.avatarUrl || '',
+    email: authUser.email || '',
+    bio: '',
+    coverUrl: '',
+    isOnline: true,
+    followersCount: authUser.stats?.followers || 0,
+    followingCount: authUser.stats?.following || 0,
+    postsCount: authUser.stats?.posts || 0,
+    createdAt: new Date().toISOString(),
+    verified: false,
+  } : (currentUserProp || profileUser);
+
+  if (!profileUser) {
+    if (isLoadingProfile) {
+      return (
+        <div className="min-h-screen pb-20 flex items-center justify-center">
+          <div className="text-red-500 text-2xl animate-pulse">🚩 Загрузка профиля...</div>
+        </div>
+      );
+    }
+    return (
+      <div className="min-h-screen pb-20 flex items-center justify-center">
+        <div className="text-red-500 text-xl">Профиль не найден</div>
+      </div>
+    );
+  }
+
+  const isOwnProfile = currentUser && profileUser.id === currentUser.id;
 
   // Calculate user stats
-  const level = user.level || calculateLevel(user.points || 0);
+  const level = profileUser.level || calculateLevel(profileUser.points || 0);
   const nextLevelPoints = pointsForNextLevel(level);
-  const currentPoints = user.points || 0;
+  const currentPoints = profileUser.points || 0;
   const progressToNextLevel = ((currentPoints % nextLevelPoints) / nextLevelPoints) * 100;
 
-  const userPosts = posts.filter(p => p.userId === user.id);
+  const userPosts = profilePosts.filter(p => p.userId === profileUser.id);
   const mediaPosts = userPosts.filter(p => p.mediaUrls && p.mediaUrls.length > 0);
-  const likedPosts = posts.filter(p => p.isLiked);
+  const likedPosts = profilePosts.filter(p => p.isLiked);
   const pinnedPost = userPosts[0]; // First post as pinned
-
-  const handleFollowToggle = () => {
-    setIsFollowing(!isFollowing);
-  };
 
   return (
     <div className="min-h-screen pb-20">
-      {/* Cover Photo with Neon Effect */}
-      <div className="relative h-48 sm:h-64 bg-gradient-to-br from-red-900/50 via-gray-900 to-black overflow-hidden">
+      {/* 💎 Промпт 4.10: Используем ProfileHeader компонент */}
+      <ProfileHeader 
+        user={{
+          ...profileUser,
+          avatar_url: profileUser.avatar,
+          cover_url: profileUser.coverUrl,
+          display_name: profileUser.displayName,
+          stats: currentProfile ? {
+            followers: (currentProfile as any).stats?.followers || profileUser.followersCount || 0,
+            following: (currentProfile as any).stats?.following || profileUser.followingCount || 0,
+            posts: (currentProfile as any).stats?.posts || profileUser.postsCount || 0,
+          } : undefined,
+          isFollowing: (currentProfile as any)?.isFollowing,
+        }}
+      />
+      
+      {/* Legacy Cover Photo (скрыт, т.к. используется ProfileHeader) */}
+      <div className="hidden relative h-48 sm:h-64 bg-gradient-to-br from-red-900/50 via-gray-900 to-black overflow-hidden">
         <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGRlZnM+PHBhdHRlcm4gaWQ9ImdyaWQiIHdpZHRoPSI0MCIgaGVpZ2h0PSI0MCIgcGF0dGVyblVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHBhdGggZD0iTSAwIDEwIEwgNDAgMTAgTSAxMCAwIEwgMTAgNDAgTSAwIDIwIEwgNDAgMjAgTSAyMCAwIEwgMjAgNDAgTSAwIDMwIEwgNDAgMzAgTSAzMCAwIEwgMzAgNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0icmdiYSgyNTUsMjU1LDI1NSwwLjAzKSIgc3Ryb2tlLXdpZHRoPSIxIi8+PC9wYXR0ZXJuPjwvZGVmcz48cmVjdCB3aWR0aD0iMTAwJSIgaGVpZ2h0PSIxMDAlIiBmaWxsPSJ1cmwoI2dyaWQpIi8+PC9zdmc+')] opacity-30"></div>
         <div className="absolute inset-0 bg-gradient-to-t from-black via-black/50 to-transparent"></div>
         
@@ -61,13 +150,13 @@ export function Profile({ user, currentUser, posts, users }: {
                 <div className="relative group">
                   <div className="absolute -inset-1 bg-gradient-to-r from-red-600 via-yellow-600 to-red-600 rounded-full opacity-0 group-hover:opacity-75 blur transition duration-500 neon-pulse"></div>
                   <img
-                    src={user.avatar}
-                    alt={user.displayName}
+                    src={profileUser.avatar}
+                    alt={profileUser.displayName}
                     className={`relative w-32 h-32 rounded-full object-cover border-4 border-black transition-all ${
-                      user.verified ? 'ring-2 ring-red-500 ring-offset-4 ring-offset-black' : ''
+                      profileUser.verified ? 'ring-2 ring-red-500 ring-offset-4 ring-offset-black' : ''
                     }`}
                   />
-                  {user.isOnline && (
+                  {profileUser.isOnline && (
                     <div className="absolute bottom-2 right-2 flex items-center justify-center">
                       <div className="absolute w-6 h-6 bg-green-500 rounded-full animate-ping opacity-75"></div>
                       <div className="relative w-6 h-6 bg-green-500 rounded-full border-4 border-black flex items-center justify-center">
@@ -147,8 +236,8 @@ export function Profile({ user, currentUser, posts, users }: {
             {/* User Info */}
             <div className="mb-4">
               <div className="flex items-center gap-2 mb-1">
-                <h1 className="text-2xl">{user.displayName}</h1>
-                {user.verified && (
+                <h1 className="text-2xl">{profileUser.displayName}</h1>
+                {profileUser.verified && (
                   <motion.svg 
                     initial={{ scale: 0 }}
                     animate={{ scale: 1 }}
@@ -161,57 +250,57 @@ export function Profile({ user, currentUser, posts, users }: {
                     <path fill="currentColor" d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"></path>
                   </motion.svg>
                 )}
-                {user.partyRank && (
+                {profileUser.partyRank && (
                   <span className="px-2 py-0.5 bg-red-500/20 text-red-400 border border-red-500/30 rounded text-xs neon-glow-red">
-                    {user.partyRank}
+                    {profileUser.partyRank}
                   </span>
                 )}
               </div>
-              <p className="text-gray-500 mb-3">{user.username}</p>
+              <p className="text-gray-500 mb-3">@{profileUser.username}</p>
               
-              {user.bio && (
-                <p className="text-gray-200 mb-3">{user.bio}</p>
+              {profileUser.bio && (
+                <p className="text-gray-200 mb-3">{profileUser.bio}</p>
               )}
 
               {/* Metadata */}
               <div className="flex flex-wrap gap-4 text-sm text-gray-500 mb-3">
-                {user.location && (
+                {profileUser.location && (
                   <div className="flex items-center gap-1.5 group">
                     <MapPin size={16} className="text-red-500 group-hover:scale-110 transition-transform" />
-                    <span>{user.location}</span>
+                    <span>{profileUser.location}</span>
                   </div>
                 )}
-                {user.website && (
+                {profileUser.website && (
                   <a
-                    href={user.website}
+                    href={profileUser.website}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1.5 text-red-500 hover:text-red-400 group transition-all"
                   >
                     <Globe size={16} className="group-hover:rotate-180 transition-transform duration-500" />
-                    <span className="group-hover:underline">{user.website}</span>
+                    <span className="group-hover:underline">{profileUser.website}</span>
                   </a>
                 )}
                 <div className="flex items-center gap-1.5 group">
                   <Calendar size={16} className="text-gray-500 group-hover:text-red-500 transition-colors" />
-                  <span>Joined {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'January 2024'}</span>
+                  <span>Joined {profileUser.createdAt ? new Date(profileUser.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) : 'January 2024'}</span>
                 </div>
               </div>
 
               {/* Following/Followers */}
               <div className="flex gap-4 text-sm">
                 <button className="hover:underline transition-all">
-                  <span className="text-white">{user.followingCount?.toLocaleString() || 0}</span>
+                  <span className="text-white">{profileUser.followingCount?.toLocaleString() || 0}</span>
                   <span className="text-gray-500 ml-1">Following</span>
                 </button>
                 <button className="hover:underline transition-all">
-                  <span className="text-white">{user.followersCount?.toLocaleString() || 0}</span>
+                  <span className="text-white">{profileUser.followersCount?.toLocaleString() || 0}</span>
                   <span className="text-gray-500 ml-1">Followers</span>
                 </button>
               </div>
 
               {/* Level Progress Bar - Apple Style */}
-              {(user.level || user.points) && (
+              {(profileUser.level || profileUser.points) && (
                 <motion.div 
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -252,7 +341,7 @@ export function Profile({ user, currentUser, posts, users }: {
           <div className="flex border-b border-gray-800 overflow-x-auto custom-scrollbar">
             <TabButton
               label="Posts"
-              count={user.postsCount}
+              count={profileUser.postsCount}
               active={activeTab === 'posts'}
               onClick={() => setActiveTab('posts')}
             />
@@ -336,7 +425,7 @@ export function Profile({ user, currentUser, posts, users }: {
                     <FileText className="w-16 h-16 mx-auto mb-4 opacity-20" />
                     <h3 className="text-xl mb-2">No posts yet</h3>
                     <p className="text-gray-500">
-                      {isOwnProfile ? 'Share your first post!' : `${user.displayName} hasn't posted yet`}
+                      {isOwnProfile ? 'Share your first post!' : `${profileUser.displayName} hasn't posted yet`}
                     </p>
                   </div>
                 )}
@@ -457,7 +546,7 @@ export function Profile({ user, currentUser, posts, users }: {
                     <Heart className="w-16 h-16 mx-auto mb-4 opacity-20" />
                     <h3 className="text-xl mb-2">No liked posts yet</h3>
                     <p className="text-gray-500">
-                      {isOwnProfile ? 'Like posts to see them here' : `${user.displayName} hasn't liked any posts yet`}
+                      {isOwnProfile ? 'Like posts to see them here' : `${profileUser.displayName} hasn't liked any posts yet`}
                     </p>
                   </div>
                 )}
@@ -546,15 +635,15 @@ function ProfileStats({ user, posts }: { user: User; posts: Post[] }) {
           <div className="flex items-center gap-3 p-2 bg-black/30 rounded-lg">
             <Target className="w-5 h-5 text-red-400 neon-icon" />
             <div className="flex-1">
-              <p className="text-gray-300">Reached Level {user.level}</p>
+              <p className="text-gray-300">Reached Level {profileUser.level}</p>
               <p className="text-xs text-gray-500">Active member</p>
             </div>
           </div>
-          {user.badges && user.badges.length > 0 && (
+          {profileUser.badges && profileUser.badges.length > 0 && (
             <div className="flex items-center gap-3 p-2 bg-black/30 rounded-lg">
               <Medal className="w-5 h-5 text-yellow-400 neon-icon-gold" />
               <div className="flex-1">
-                <p className="text-gray-300">Earned {user.badges.length} badges</p>
+                <p className="text-gray-300">Earned {profileUser.badges.length} badges</p>
                 <p className="text-xs text-gray-500">Keep achieving!</p>
               </div>
             </div>
@@ -603,8 +692,8 @@ function EditProfileModal({ user, onClose }: { user: User; onClose: () => void }
           {/* Avatar */}
           <div className="relative -mt-20 ml-4">
             <img
-              src={user.avatar}
-              alt={user.displayName}
+              src={profileUser.avatar}
+              alt={profileUser.displayName}
               className="w-24 h-24 rounded-full border-4 border-black"
             />
             <button className="absolute bottom-0 right-0 p-2 bg-black border-4 border-black rounded-full hover:bg-gray-900">
@@ -618,7 +707,7 @@ function EditProfileModal({ user, onClose }: { user: User; onClose: () => void }
               <label className="block text-sm text-gray-400 mb-2">Display Name</label>
               <input
                 type="text"
-                defaultValue={user.displayName}
+                defaultValue={profileUser.displayName}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
@@ -626,7 +715,7 @@ function EditProfileModal({ user, onClose }: { user: User; onClose: () => void }
             <div>
               <label className="block text-sm text-gray-400 mb-2">Bio</label>
               <textarea
-                defaultValue={user.bio}
+                defaultValue={profileUser.bio}
                 rows={4}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:border-red-500 focus:outline-none transition-colors resize-none"
               />
@@ -636,7 +725,7 @@ function EditProfileModal({ user, onClose }: { user: User; onClose: () => void }
               <label className="block text-sm text-gray-400 mb-2">Location</label>
               <input
                 type="text"
-                defaultValue={user.location}
+                defaultValue={profileUser.location}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
@@ -645,7 +734,7 @@ function EditProfileModal({ user, onClose }: { user: User; onClose: () => void }
               <label className="block text-sm text-gray-400 mb-2">Website</label>
               <input
                 type="text"
-                defaultValue={user.website}
+                defaultValue={profileUser.website}
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:border-red-500 focus:outline-none transition-colors"
               />
             </div>
@@ -654,7 +743,7 @@ function EditProfileModal({ user, onClose }: { user: User; onClose: () => void }
               <label className="block text-sm text-gray-400 mb-2">Party Motto</label>
               <input
                 type="text"
-                defaultValue={user.motto}
+                defaultValue={profileUser.motto}
                 placeholder="Your revolutionary motto..."
                 className="w-full bg-gray-900 border border-gray-700 rounded-lg px-4 py-3 focus:border-red-500 focus:outline-none transition-colors"
               />

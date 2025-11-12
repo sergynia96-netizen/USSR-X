@@ -31,18 +31,22 @@ export const NeonModeToggle: React.FC<NeonModeToggleProps> = ({
 
   return (
     <SovietButton
-      variant={isNeonMode ? 'secondary' : 'outline'}
+      variant={isNeonMode ? 'ghost' : 'outline'}
       size={size}
       onClick={toggleNeonMode}
-      className={cn('relative', className)}
+      className={cn(
+        'relative !border-0 hover:!border-0 focus:!border-0 focus-visible:!border-0 active:!border-0',
+        'hover:!shadow-none focus:!shadow-none focus-visible:!ring-0 focus-visible:!outline-none',
+        className
+      )}
       aria-label={isNeonMode ? 'Выключить Neon Mode' : 'Включить Neon Mode'}
     >
       <span className="inline-flex items-center gap-2">
         <span className={cn(
-          'transition-all duration-300',
-          isNeonMode && 'text-neon animate-pulse'
+          'transition-all duration-300 hammer-sickle',
+          isNeonMode ? 'text-red-500 neon-icon' : 'text-gray-500'
         )}>
-          {isNeonMode ? '⚡' : '🔆'}
+          ☭
         </span>
         {showLabel && (
           <span>

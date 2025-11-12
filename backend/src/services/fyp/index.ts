@@ -3,11 +3,11 @@
 // ║              Главный сервис для персональной ленты                        ║
 // ╚════════════════════════════════════════════════════════════════════════════╝
 
-import { CandidateGenerator } from './candidates.js';
-import { createFYPRanker, type RankedPost } from './ranking.js';
-import { extractUserFeatures, extractPostFeatures, type InteractionFeatures } from './features.js';
-import type { PostFeatures } from './features.js';
-import { createABTestManager, type ABTestManager } from './experiments.js';
+import { CandidateGenerator } from './candidates.ts';
+import { createFYPRanker, type RankedPost } from './ranking.ts';
+import { extractUserFeatures, extractPostFeatures, type InteractionFeatures } from './features.ts';
+import type { PostFeatures } from './features.ts';
+import { createABTestManager, type ABTestManager } from './experiments.ts';
 import type { MongoClient } from 'mongodb';
 
 /**

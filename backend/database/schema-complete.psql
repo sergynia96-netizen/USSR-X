@@ -1,0 +1,136 @@
+﻿-- USSR X - Complete Database Schema (PowerShell version)
+SET client_min_messages TO WARNING;
+
+-- Enable UUID extension
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+-- Users table (sharded across 4 shards)
+DO -v 
+BEGIN
+    FOR shard_id IN 0..3 LOOP
+        EXECUTE format('
+            CREATE TABLE IF NOT EXISTS users_shard_%s (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                username VARCHAR(50) UNIQUE NOT NULL,
+                email VARCHAR(255) UNIQUE NOT NULL,
+                password_hash VARCHAR(255) NOT NULL,
+                display_name VARCHAR(100),
+                avatar_url TEXT,
+                cover_url TEXT,
+                bio TEXT,
+                party_rank VARCHAR(50) DEFAULT ''Рядовой'',
+                party_number VARCHAR(50),
+                points INTEGER DEFAULT 0,
+                level INTEGER DEFAULT 1,
+                badges TEXT[] DEFAULT ''{}'',
+                tier VARCHAR(20) DEFAULT ''free'',
+                is_verified BOOLEAN DEFAULT false,
+                is_online BOOLEAN DEFAULT false,
+                last_seen TIMESTAMP DEFAULT NOW(),
+                created_at TIMESTAMP DEFAULT NOW(),
+                updated_at TIMESTAMP DEFAULT NOW()
+            )
+        ', shard_id);
+    END LOOP;
+END -v;
+
+-- Posts template for partitioning
+CREATE TABLE IF NOT EXISTS posts_template (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL,
+    content TEXT NOT NULL,
+    media_urls TEXT[] DEFAULT '{}',
+    hashtags TEXT[] DEFAULT '{}',
+    likes_count INTEGER DEFAULT 0,
+    comments_count INTEGER DEFAULT 0,
+    reposts_count INTEGER DEFAULT 0,
+    views_count INTEGER DEFAULT 0,
+    visibility VARCHAR(20) DEFAULT 'public',
+    is_pinned BOOLEAN DEFAULT false,
+    language VARCHAR(10) DEFAULT 'ru',
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Create posts partitions for current month
+DO -v 
+DECLARE
+    current_year_month TEXT := to_char(CURRENT_DATE, 'YYYY_MM');
+BEGIN
+    FOR shard_id IN 0..3 LOOP
+        EXECUTE format('
+            CREATE TABLE IF NOT EXISTS posts_%s_shard_%s (
+                LIKE posts_template INCLUDING ALL
+            )
+        ', current_year_month, shard_id);
+    END LOOP;
+END -v;
+
+-- Comments table (sharded)
+DO -v 
+BEGIN
+    FOR shard_id IN 0..3 LOOP
+        EXECUTE format('
+            CREATE TABLE IF NOT EXISTS comments_shard_%s (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                post_id UUID NOT NULL,
+                user_id UUID NOT NULL,
+                parent_comment_id UUID,
+                content TEXT NOT NULL,
+                likes_count INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT NOW()
+            )
+        ', shard_id);
+    END LOOP;
+END -v;
+
+-- Messages table (sharded)
+DO -v 
+BEGIN
+    FOR shard_id IN 0..3 LOOP
+        EXECUTE format('
+            CREATE TABLE IF NOT EXISTS messages_shard_%s (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                chat_id UUID NOT NULL,
+                sender_id UUID NOT NULL,
+                receiver_id UUID NOT NULL,
+                content TEXT NOT NULL,
+                media_url TEXT,
+                is_read BOOLEAN DEFAULT false,
+                created_at TIMESTAMP DEFAULT NOW()
+            )
+        ', shard_id);
+    END LOOP;
+END -v;
+
+-- Communities table
+CREATE TABLE IF NOT EXISTS communities (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) UNIQUE NOT NULL,
+    description TEXT,
+    avatar_url TEXT,
+    cover_url TEXT,
+    community_type VARCHAR(20) DEFAULT 'public',
+    community_category VARCHAR(50),
+    creator_id UUID NOT NULL,
+    members_count INTEGER DEFAULT 0,
+    posts_count INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Subscriptions table (sharded)
+DO -v 
+BEGIN
+    FOR shard_id IN 0..3 LOOP
+        EXECUTE format('
+            CREATE TABLE IF NOT EXISTS subscriptions_shard_%s (
+                id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+                follower_id UUID NOT NULL,
+                following_id UUID NOT NULL,
+                created_at TIMESTAMP DEFAULT NOW(),
+                UNIQUE(follower_id, following_id)
+            )
+        ', shard_id);
+    END LOOP;
+END -v;
